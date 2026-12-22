@@ -59,7 +59,6 @@ npm run dev
 | `statusNote` | 개발 상태에 덧붙일 짧은 설명 |
 | `features`, `directions` | 구현 기능과 개발 방향을 각각 문자열 배열로 등록 |
 | `stack` | 사용 기술 목록 |
-| `updates` | 최신순으로 `title`과 선택 항목 `description`, `date`를 등록. 날짜 형식은 `YYYY-MM-DD` |
 | `image` | `public/assets/` 아래 이미지 파일을 두고 `src`, `alt`, 실제 `width`, `height` 등록. 예: `/assets/projects/todo-flow.png` |
 | `screenshots` | `desktop`과 `mobile` 화면을 각각 `image`와 같은 형식으로 등록 |
 | `deploymentVersion` | 운영 코드와 대조한 버전 번호. 홈, 목록, 상세 페이지에 표시 |
@@ -74,7 +73,7 @@ npm run dev
 공개 승인 후 다음과 같이 배포본을 등록합니다.
 
 1. `release-assets/<프로젝트 slug>/<패키지 id>/`에 선별한 파일만 두고 `files`에 상대 경로를 명시합니다. 이 디렉터리는 기본적으로 Git에서 제외되므로, 승인된 개별 파일만 명시적으로 추가합니다. 검토용 원본과 운영 설정은 저장소 밖에 둡니다.
-2. 패키지에 `status: "approved"`, `version`, 승인된 `license.id`와 `license.file`을 등록합니다. 라이선스 파일은 배포 파일 목록에도 포함합니다. 프로젝트의 소스 상태를 `available`로 바꿉니다. Feedback Studio처럼 여러 패키지가 있는 경우 각각 승인할 수 있습니다.
+2. 패키지에 `status: "approved"`, `version`, 공개일 `publishedOn`(`YYYY-MM-DD`)을 등록하고 프로젝트의 소스 상태를 `available`로 바꿉니다. 별도로 승인된 라이선스가 있으면 `license.id`와 `license.file`을 등록하고, 라이선스 파일을 배포 파일 목록에도 포함합니다. 라이선스 정보가 없으면 상세 페이지에 미지정으로 표시합니다. Feedback Studio처럼 여러 패키지가 있는 경우 각각 승인할 수 있습니다.
 3. `steps`에 제목, 설명 문단, 해당 단계에서 복사할 파일명을 넣습니다. 승인된 공개 저장소가 있으면 패키지에 `repository`를 추가합니다. `singleFile`을 지정하면 해당 파일을 단독 다운로드할 수 있습니다.
 4. `npm run build`를 실행합니다. 승인된 배포본에는 표준 `zip` 명령이 필요합니다. 파일별 코드 열람과 복사, ZIP 다운로드는 같은 파일 목록을 사용합니다. 텍스트 줄바꿈은 빌드에서 LF로 통일합니다.
 

@@ -1,0 +1,2708 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f1">
+  <title>하루 정리 · 일정과 할 일</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #f7f7f1;
+      --surface: #fff;
+      --ink: #202922;
+      --muted: #526057;
+      --line: #e4e7de;
+      --field-line: #d8ded4;
+      --check-line: #768878;
+      --hover: #f5f7f2;
+      --danger: #9b3f3b;
+      --warning-bg: #fcf0d6;
+      --warning-text: #5c441f;
+      --accent: #234a39;
+      --accent-fill: var(--accent);
+      --on-accent: #fff;
+      --accent-ink: color-mix(in srgb, var(--accent-fill) 30%, var(--ink));
+      --tint: color-mix(in srgb, var(--accent-fill) 10%, var(--surface));
+      --focus: var(--accent-ink);
+      --hero-start: color-mix(in srgb, var(--accent) 20%, #171c23);
+      --hero-end: color-mix(in srgb, var(--accent) 20%, #24292f);
+      --task-motion: 165ms cubic-bezier(.2, .75, .25, 1);
+      --radius: 20px;
+      font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", system-ui, sans-serif;
+      font-synthesis: none;
+    }
+
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #222429;
+      --surface: #31343a;
+      --ink: #e8e9ed;
+      --muted: #b0b4be;
+      --line: color-mix(in srgb, var(--ink) 6%, var(--surface));
+      --card-line: color-mix(in srgb, var(--ink) 3%, var(--surface));
+      --field-line: color-mix(in srgb, var(--ink) 14%, var(--surface));
+      --check-line: color-mix(in srgb, var(--ink) 47%, var(--surface));
+      --focus: color-mix(in srgb, var(--accent-fill) 65%, var(--ink));
+      --hover: color-mix(in srgb, var(--accent-fill) 8%, var(--surface));
+      --danger: #f6ada7;
+      --warning-bg: #514228;
+      --warning-text: #f3dca6;
+    }
+
+    :root[data-theme="dark"] .topbar {
+      background: color-mix(in srgb, var(--surface) 72%, var(--page));
+      border-bottom-color: var(--card-line);
+    }
+    :root[data-theme="dark"] .card {
+      border-color: var(--card-line);
+      box-shadow: 0 3px 14px #0b0d121e;
+    }
+    :root[data-theme="dark"] .field {
+      background: color-mix(in srgb, var(--page) 28%, var(--surface));
+    }
+    :root[data-theme="dark"] .task-composer .task-input {
+      border-color: color-mix(in srgb, var(--category-color) 45%, var(--field-line));
+    }
+    :root[data-theme="dark"] .primary-button { border-color: var(--accent-fill); }
+    :root[data-theme="dark"] .day[aria-pressed="true"] { border-color: transparent; }
+    :root[data-theme="dark"] .day[data-schedule-level]:hover {
+      border-color: color-mix(in srgb, currentColor 45%, var(--day-heat));
+    }
+    :root[data-theme="dark"] .day[data-schedule-level][aria-pressed="true"] {
+      border-color: color-mix(in srgb, currentColor 70%, var(--day-heat));
+      box-shadow: none;
+    }
+    :root[data-theme="dark"] .mode-option:has(:checked) {
+      border-color: color-mix(in srgb, var(--accent-fill) 42%, var(--surface));
+    }
+    :root[data-theme="dark"] .swatch:checked { box-shadow: 0 0 0 1.5px var(--focus); }
+
+    :root[data-theme="light"]:not(.light-forest) {
+      --ink: #23262b;
+      --muted: #555c66;
+      --line: color-mix(in srgb, var(--accent-fill) 10%, #eeeeef);
+      --field-line: color-mix(in srgb, var(--accent-fill) 16%, #e4e6e9);
+      --check-line: color-mix(in srgb, var(--accent-fill) 28%, #88919c);
+      --hover: color-mix(in srgb, var(--accent-fill) 5%, #fff);
+    }
+
+    :root.light-forest {
+      --hero-start: color-mix(in srgb, var(--accent) 34%, #0f241b);
+      --hero-end: color-mix(in srgb, var(--accent) 32%, #23322b);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--page); color: var(--ink); font-size: 15px; }
+    h1, h2, h3, p { margin: 0; }
+    button, input, select, a { -webkit-tap-highlight-color: transparent; }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; color: inherit; }
+    button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 3px;
+    }
+    [hidden] { display: none !important; }
+
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .topbar { background: var(--surface); border-bottom: 1px solid var(--line); }
+    .topbar-inner, .workspace { width: min(1136px, calc(100% - 64px)); margin-inline: auto; }
+    .topbar-inner { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .brand { display: flex; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; letter-spacing: -.05em; white-space: nowrap; flex-shrink: 0; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      background: var(--accent-fill);
+      color: var(--on-accent);
+      border-radius: 10px;
+    }
+    .check-mark::after {
+      content: "";
+      width: 14px;
+      height: 8px;
+      margin-top: -4px;
+      border: solid currentColor;
+      border-width: 0 0 2px 2px;
+      transform: rotate(-45deg);
+    }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 8px 11px;
+      color: var(--accent-ink);
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .download:hover { background: var(--tint); }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .cloud-status { color: var(--muted); font-size: 11px; text-align: right; }
+    #cloud-tools { display: flex; gap: 4px; align-items: center; }
+    @media(max-width: 650px) { .cloud-status { max-width: 130px; } #cloud-tools .quiet-button { font-size: 11px; padding: 4px 6px; } }
+    .settings-trigger.icon-button { width: 38px; height: 38px; }
+    .settings-cog {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: radial-gradient(circle, currentColor 6.2px, transparent 6.5px),
+        repeating-conic-gradient(from -9deg, currentColor 0 18deg, transparent 18deg 45deg);
+      mask: radial-gradient(circle, transparent 2.6px, #000 3px);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: 324px minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      grid-template-areas: "calendar agenda" "schedule agenda";
+      gap: 18px 22px;
+      align-items: start;
+      padding-block: 33px 50px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: 0 3px 12px #1719230a;
+    }
+    .calendar { grid-area: calendar; padding: 19px 18px 17px; }
+    .schedule { grid-area: schedule; min-width: 0; padding: 17px 16px 14px; }
+    .agenda { grid-area: agenda; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+
+    .section-title { font-size: 17px; font-weight: 800; letter-spacing: -.035em; }
+    .card-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .calendar-heading { padding-inline: 3px; margin-bottom: 13px; }
+    .calendar-controls { display: flex; align-items: center; gap: 4px; }
+    .month-jump { display: inline-flex; align-items: center; gap: 6px; padding: 5px 3px; border: 0; border-radius: 7px; background: transparent; font: inherit; font-weight: 800; letter-spacing: inherit; white-space: nowrap; }
+    .month-jump:hover { background: var(--tint); }
+    .month-jump .chevron { transform: rotate(135deg); margin-top: -3px; }
+    .schedule-date-time { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .85fr); gap: 8px; }
+    #schedule-date { min-width: 0; }
+    #schedule-memo { min-height: 36px; height: 36px; padding-block: 6px; }
+    .date-jump-form { display: grid; gap: 14px; }
+    .quiet-button, .icon-button {
+      display: inline-grid;
+      place-items: center;
+      min-height: 34px;
+      padding: 4px 9px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--accent-ink);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .icon-button { width: 34px; padding-inline: 0; }
+    .quiet-button:hover, .icon-button:hover { background: var(--tint); }
+    .chevron { width: 7px; height: 7px; border: solid currentColor; border-width: 1.6px 1.6px 0 0; }
+    .left { transform: rotate(-135deg); margin-left: 3px; }
+    .right { transform: rotate(45deg); margin-right: 3px; }
+
+    .weekdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+    .weekdays { margin-bottom: 4px; color: var(--muted); text-align: center; font-size: 12px; font-weight: 650; }
+    .weekday { padding-block: 5px; }
+    .weekday:first-child { color: var(--danger); }
+    .day {
+      position: relative;
+      min-height: 37px;
+      padding: 0 0 3px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      background: transparent;
+      font-size: 13px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+    }
+    .day.outside-month { color: var(--muted); font-weight: 450; }
+    .day[aria-current="date"] { border-color: var(--field-line); color: var(--accent-ink); }
+    .day:hover { background: var(--tint); }
+    .day[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-ink); color: var(--on-accent); }
+    .day[data-schedule-level] { background: var(--day-heat); color: var(--day-heat-ink); }
+    .day[data-schedule-level]:hover { border-color: currentColor; }
+    .day[data-schedule-level][aria-pressed="true"] {
+      border-color: currentColor;
+      box-shadow: inset 0 0 0 1px currentColor;
+    }
+    .day.has-tasks::after {
+      content: "";
+      position: absolute;
+      left: calc(50% - 2px);
+      bottom: 4px;
+      width: 4px;
+      height: 4px;
+      background: currentColor;
+      border-radius: 50%;
+    }
+
+    .schedule-heading { padding-inline: 4px; margin-bottom: 7px; }
+    .schedule-list, .settings-list, .task-list { margin: 0; padding: 0; list-style: none; }
+    .add-button {
+      flex: 0 0 auto;
+      width: 34px;
+      min-height: 34px;
+      font-size: 19px;
+      line-height: 1;
+    }
+    .add-button[aria-expanded="true"] { background: var(--tint); }
+    .category-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .dot {
+      flex: 0 0 9px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--dot-color, #69776c);
+    }
+    .schedule-empty { padding: 10px 4px 7px; font-size: 13px; color: var(--muted); }
+    .schedule-form { display: grid; gap: 10px; padding: 7px 4px 13px; }
+    .schedule-form textarea { resize: vertical; }
+    .schedule-item {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      align-items: start;
+      gap: 5px;
+      padding: 11px 4px;
+      border-bottom: 1px solid var(--line);
+    }
+    .schedule-item:last-child { border-bottom: 0; }
+    .schedule-entry {
+      display: grid;
+      grid-template-columns: 20px 50px minmax(0, 1fr);
+      align-items: start;
+      gap: 8px;
+      min-height: 30px;
+      cursor: pointer;
+    }
+    .schedule-time {
+      display: block;
+      padding: 4px 2px;
+      border-radius: 7px;
+      color: var(--accent-ink);
+      background: var(--tint);
+      text-align: center;
+      font-size: 12px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+    .schedule-name { display: block; padding-top: 2px; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+    .schedule-note { display: block; margin-top: 3px; color: var(--muted); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+    .day-overview {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 20px;
+      min-height: 157px;
+      padding: 27px 30px 29px;
+      border-radius: var(--radius);
+      background: linear-gradient(116deg, var(--hero-start) 5%, var(--hero-end) 100%);
+      color: #fff;
+    }
+    .date-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; margin-bottom: 8px; }
+    .date-year { color: #ffffffe2; font-size: 13px; font-weight: 600; }
+    .today-label {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, #fff);
+      color: color-mix(in srgb, var(--hero-end) 65%, #171a20);
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .selected-date { font-size: clamp(26px, 3.4vw, 39px); line-height: 1.23; letter-spacing: -.06em; }
+    .day-progress { flex: 0 0 125px; padding-bottom: 4px; }
+    .progress-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 7px; }
+    .progress-label { color: #ffffffd9; font-size: 12px; font-weight: 650; }
+    .progress-count { white-space: nowrap; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .progress-bar {
+      display: block;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      overflow: hidden;
+      border: 0;
+      border-radius: 999px;
+      color: color-mix(in srgb, var(--accent) 22%, #fff);
+      background: #ffffff40;
+    }
+    .progress-bar::-webkit-progress-bar { background: transparent; }
+    .progress-bar::-webkit-progress-value { background: currentColor; border-radius: 999px; }
+    .progress-bar::-moz-progress-bar { background: currentColor; border-radius: 999px; }
+
+    .light-forest .date-year { color: #e7eeeb; }
+    .light-forest .today-label { color: #24342b; }
+    .light-forest .progress-label { color: #e0eae3; }
+
+    .task-card { padding: 22px 23px 11px; }
+    .task-card .section-title { margin-bottom: 14px; }
+    .task-composer {
+      display: grid;
+      align-items: center;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 7px;
+      padding: 7px;
+    }
+    .task-composer .task-input { border-color: var(--category-color); }
+    .task-composer .close-button { height: 43px; width: 37px; }
+    .field {
+      width: 100%;
+      min-width: 0;
+      min-height: 43px;
+      padding: 8px 11px;
+      border: 1px solid var(--field-line);
+      border-radius: 10px;
+      background: var(--surface);
+      color: var(--ink);
+    }
+    .field::placeholder { color: var(--muted); }
+    select.field { text-overflow: ellipsis; }
+    .primary-button {
+      min-height: 43px;
+      padding: 8px 14px;
+      border: 1px solid var(--accent-ink);
+      border-radius: 10px;
+      background: var(--accent-fill);
+      color: var(--on-accent);
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .primary-button:hover { box-shadow: inset 0 0 0 100px #00000012; }
+    .task-groups { border-top: 1px solid var(--line); }
+    .task-list { position: relative; padding-bottom: var(--drop-space, 0); transition: padding-bottom var(--task-motion); }
+    .task-composer-row { position: relative; transform: var(--drag-shift, none); transition: transform var(--task-motion); }
+    .task-group { padding-block: 9px 6px; }
+    .task-group + .task-group { margin-top: 3px; border-top: 1px solid var(--line); }
+    .task-group-heading { padding-inline: 7px; margin-bottom: 3px; }
+    .task-group-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+    .task-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      border-radius: 9px;
+      transform: var(--drag-shift, none);
+      transition: transform var(--task-motion), opacity 130ms ease, background-color 130ms ease;
+    }
+    .task-row:hover { background: var(--hover); }
+    .task-row.dragging { opacity: .36; background: var(--tint); }
+    .task-row.dragging-with-preview > * { opacity: 0; }
+    .task-row.task-drag-preview {
+      position: fixed;
+      inset: 0 auto auto 0;
+      z-index: 6;
+      pointer-events: none;
+      background: var(--surface);
+      border: 1px solid var(--field-line);
+      box-shadow: 0 9px 25px #193c302e, 0 2px 5px #193c3012;
+      transition: none;
+      will-change: transform;
+    }
+    .task-list .drop-before::before, .task-list .drop-after::after, .task-list.empty-drop::before {
+      content: "";
+      position: absolute;
+      inset-inline: 7px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--focus);
+      pointer-events: none;
+      z-index: 1;
+    }
+    .task-list .drop-before::before, .task-list.empty-drop::before { top: -1px; }
+    .task-list .drop-after::after { bottom: -1px; }
+    .task {
+      display: flex;
+      align-items: flex-start;
+      flex: 1;
+      gap: 11px;
+      min-width: 0;
+      min-height: 44px;
+      padding: 10px 7px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+    .task-handle {
+      display: grid;
+      place-items: center;
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      border: 0;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--muted);
+      cursor: grab;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    .task-handle:hover { background: var(--tint); }
+    .task-handle.drag-ready { color: var(--accent-ink); cursor: grabbing; }
+    .task-handle::before {
+      content: "";
+      width: 10px;
+      height: 15px;
+      background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 0 / 5px 5px;
+    }
+    .completion-checkbox {
+      display: grid;
+      place-items: center;
+      appearance: none;
+      flex: 0 0 20px;
+      width: 20px;
+      height: 20px;
+      margin: 1px 0 0;
+      border: 1px solid var(--check-line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: #fff;
+      cursor: pointer;
+    }
+    .task .completion-checkbox:checked { border-color: var(--category-color); background: var(--category-color); }
+    .completion-checkbox:not(:checked)::after { content: none; }
+    .completion-checkbox:checked::after { width: 10px; height: 6px; margin-top: -2px; }
+    .task input:checked + .task-text .task-name { color: var(--muted); text-decoration: line-through; }
+    .schedule-entry .completion-checkbox { margin-top: 3px; }
+    .schedule-entry .completion-checkbox:checked {
+      border-color: var(--accent-ink);
+      background: var(--accent-fill);
+      color: var(--on-accent);
+    }
+    .schedule-entry input:checked ~ .schedule-text .schedule-name { color: var(--muted); text-decoration: line-through; }
+    .task-text { min-width: 0; flex: 1; }
+    .task-name { min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+    .memo-preview {
+      display: block;
+      margin-top: 3px;
+      overflow: hidden;
+      color: var(--muted);
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .task-options { position: relative; flex: 0 0 44px; }
+    .task-options summary {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 21px;
+      font-weight: 750;
+      list-style: none;
+      cursor: pointer;
+    }
+    .task-options summary::-webkit-details-marker { display: none; }
+    .task-options summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .task-options summary:hover, .task-options[open] summary { background: var(--tint); }
+    .schedule-item .task-options summary { width: 31px; height: 30px; font-size: 18px; }
+    .task-menu {
+      position: absolute;
+      top: 100%;
+      right: 0;
+      z-index: 3;
+      display: grid;
+      min-width: 120px;
+      padding: 4px;
+      border-radius: 11px;
+      box-shadow: 0 8px 25px #182a2430;
+    }
+    .task-menu button {
+      padding: 8px 11px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      text-align: left;
+      font-size: 14px;
+    }
+    .task-menu button:enabled:hover { background: var(--tint); }
+    .task-menu button:disabled { color: var(--muted); opacity: .6; cursor: default; }
+    .task-menu .remove-option { color: var(--danger); }
+    .task-card-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-block-start: 3px;
+      padding-inline: 8px 4px;
+    }
+    .task-card-actions .task-options { flex: none; }
+    .task-card-actions summary {
+      width: 36px;
+      height: 32px;
+      font-size: 18px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .task-card-actions .task-menu { top: auto; bottom: calc(100% + 4px); min-width: max-content; }
+    .task-move-status { color: var(--muted); font-size: 12px; }
+    .storage-warning { padding: 11px 13px; border-radius: 9px; background: var(--warning-bg); color: var(--warning-text); font-size: 13px; }
+    .noscript { width: min(640px, calc(100% - 32px)); margin: 20px auto; }
+
+    .settings {
+      width: min(460px, calc(100% - 28px));
+      max-height: calc(100% - 28px);
+      padding: 21px;
+      border-color: var(--line);
+      color: var(--ink);
+    }
+    .settings::backdrop { background: #16182188; }
+    .settings-heading { margin-bottom: 13px; }
+    .close-button { font-size: 21px; font-weight: 500; line-height: 1; }
+    .settings-list { position: relative; max-height: 218px; overflow-y: auto; margin-block: 0 16px; padding-inline: 3px; }
+    .settings-item {
+      display: flex;
+      align-items: center;
+      position: relative;
+      gap: 7px;
+      min-height: 44px;
+      padding: 4px 3px;
+      border-bottom: 1px solid var(--line);
+      transform: var(--drag-shift, none);
+      transition: transform var(--task-motion), opacity 130ms ease;
+    }
+    .settings-item .task-handle { flex-basis: 30px; width: 30px; height: 32px; }
+    .settings-item .icon-button { width: 31px; height: 32px; padding: 0; border-color: transparent; }
+    .settings-item .icon-button svg { width: 16px; height: 16px; }
+    .settings-item .category-delete:hover { color: var(--danger); }
+    .settings-item.category-dragging { opacity: .55; }
+    .settings-item.category-dragging-with-preview > * { visibility: hidden; }
+    .settings-item.category-drag-preview {
+      position: fixed;
+      inset: 0 auto auto 0;
+      z-index: 2;
+      pointer-events: none;
+      border: 0;
+      border-radius: 7px;
+      background: var(--surface);
+      transition: none;
+      will-change: transform;
+    }
+    .settings-item.category-before::after, .settings-item.category-after::after {
+      content: "";
+      position: absolute;
+      inset-inline: 1px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--focus);
+      pointer-events: none;
+    }
+    .settings-item.category-before::after { top: 0; }
+    .settings-item.category-after::after { bottom: 0; }
+    .category-empty { padding-block: 13px 4px; color: var(--muted); }
+    .category-empty button { margin-top: 9px; }
+    .category-removal-fields { display: grid; gap: 10px; }
+    .category-form { display: grid; gap: 12px; }
+    .field-group { display: grid; gap: 6px; }
+    .field-label, .category-form legend { font-size: 13px; font-weight: 750; }
+    .palette { margin: 0; padding: 0; border: 0; }
+    .palette legend { padding: 0; margin-bottom: 7px; }
+    .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+    .swatch {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      margin: 0;
+      border: 2px solid var(--surface);
+      border-radius: 50%;
+      background: var(--swatch);
+      cursor: pointer;
+    }
+    .swatch:checked { box-shadow: 0 0 0 1.5px var(--ink); }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .dialog-actions .quiet-button { padding-inline: 13px; }
+    .dialog-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--line); margin-bottom: 14px; }
+    .dialog-tab {
+      border: 0;
+      border-bottom: 2px solid transparent;
+      background: transparent;
+      padding: 8px 13px;
+      color: var(--muted);
+      font-weight: 750;
+    }
+    .dialog-tab[aria-selected="true"] { border-color: var(--accent-fill); color: var(--accent-ink); }
+    .dialog-tab:hover { background: var(--tint); }
+    .theme-panel { display: grid; gap: 18px; }
+    .mode-options { display: flex; gap: 8px; }
+    .mode-option {
+      display: flex;
+      flex: 1;
+      align-items: center;
+      gap: 7px;
+      min-height: 42px;
+      padding: 6px 8px;
+      border: 1px solid var(--field-line);
+      border-radius: 9px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .mode-option:has(:checked) { background: var(--tint); border-color: var(--accent-fill); }
+    .mode-option input { accent-color: var(--accent-fill); }
+    .custom-color {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      margin-top: 11px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .custom-color input {
+      width: 40px;
+      height: 34px;
+      padding: 3px;
+      border: 1px solid var(--field-line);
+      border-radius: 8px;
+      background: var(--surface);
+      cursor: pointer;
+    }
+    .task-fields { display: grid; gap: 11px; }
+    .task-details .dialog-actions, .remove-dialog .dialog-actions { margin-top: 15px; }
+    .task-memo { min-height: 125px; resize: vertical; font: inherit; }
+    .remove-message { margin-block: 9px 17px; overflow-wrap: anywhere; color: var(--muted); }
+    .remove-button { background: #963f3a; border-color: #963f3a; color: #fff; }
+    .remove-button:hover { background: #78302d; }
+
+    @media (max-width: 830px) {
+      .topbar-inner, .workspace { width: calc(100% - 36px); }
+      .workspace { grid-template-columns: 288px minmax(0, 1fr); column-gap: 14px; padding-top: 23px; }
+      .day-overview { padding-inline: 19px; gap: 12px; }
+      .day-progress { flex-basis: 95px; }
+      .task-card { padding-inline: 15px; }
+    }
+
+    @media (max-width: 650px) {
+      .topbar-inner { min-height: 54px; gap: 8px; padding-block: 5px; }
+      .topbar-actions { gap: 4px; min-width: 0; }
+      .brand-mark { width: 28px; height: 28px; }
+      .schedule-date-time .field { font-size: 16px; padding-inline: 7px; }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto;
+        grid-template-areas: "calendar" "schedule" "agenda";
+        row-gap: 14px;
+        padding-block: 16px 26px;
+      }
+      .agenda { gap: 14px; }
+      .calendar { padding: 15px 14px 12px; }
+      .day { min-height: 40px; }
+      .day-overview { min-height: 126px; padding: 19px; }
+    }
+
+    @media (max-width: 410px) {
+      .topbar-inner, .workspace { width: calc(100% - 24px); }
+      .topbar-actions { flex-wrap: nowrap; }
+      .cloud-status { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .settings-trigger.icon-button { flex-shrink: 0; }
+      .day-progress { flex-basis: 70px; }
+      .selected-date { font-size: 24px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .task-row, .task-list, .task-composer-row, .settings-item { transition: none; }
+    }
+
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand"><span class="brand-mark check-mark" aria-hidden="true"></span>하루 정리</div>
+      <div class="topbar-actions">
+        <span class="cloud-status" id="cloud-status" role="status">연결 준비 중</span>
+        <div id="cloud-tools" hidden><button class="quiet-button" id="cloud-sync" type="button">동기화</button></div>
+        <button class="icon-button settings-trigger" id="app-settings" type="button" aria-label="앱 설정" aria-haspopup="dialog" title="앱 설정"><span class="settings-cog" aria-hidden="true"></span></button>
+        <a class="download" id="download" href="?download=1" download="haru-planner.html" hidden>HTML 저장</a>
+      </div>
+    </div>
+  </header>
+
+  <noscript><p class="storage-warning noscript">할 일을 사용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+
+  <main class="workspace">
+    <section class="calendar card" aria-label="달력">
+      <div class="card-heading calendar-heading">
+        <h2 class="section-title"><button class="month-jump" id="month-jump" type="button" aria-label="원하는 날짜로 이동" aria-haspopup="dialog"><span id="month-label" aria-live="polite"></span><span class="chevron" aria-hidden="true"></span></button></h2>
+        <div class="calendar-controls">
+          <button class="quiet-button" id="today-button" type="button">오늘</button>
+          <button class="icon-button" id="previous-month" type="button" aria-label="이전 달"><span class="chevron left" aria-hidden="true"></span></button>
+          <button class="icon-button" id="next-month" type="button" aria-label="다음 달"><span class="chevron right" aria-hidden="true"></span></button>
+        </div>
+      </div>
+      <div class="weekdays" aria-hidden="true">
+        <span class="weekday">일</span><span class="weekday">월</span><span class="weekday">화</span>
+        <span class="weekday">수</span><span class="weekday">목</span><span class="weekday">금</span><span class="weekday">토</span>
+      </div>
+      <div class="days" id="days" role="group" aria-label="날짜 선택"></div>
+    </section>
+
+    <section class="schedule card" aria-labelledby="schedule-heading">
+      <div class="card-heading schedule-heading">
+        <h2 class="section-title" id="schedule-heading">일정</h2>
+        <button class="icon-button add-button" id="schedule-add" type="button" aria-label="일정 추가" aria-expanded="false" aria-controls="schedule-form">+</button>
+      </div>
+      <form class="schedule-form" id="schedule-form" novalidate hidden>
+        <div class="field-group">
+          <label class="field-label" for="schedule-name">일정 이름</label>
+          <input class="field" id="schedule-name" maxlength="120" autocomplete="off" enterkeyhint="next" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="schedule-memo">메모</label>
+          <textarea class="field" id="schedule-memo" rows="1" enterkeyhint="next" placeholder="메모 (선택)"></textarea>
+        </div>
+        <div class="schedule-date-time">
+          <div class="field-group">
+            <label class="field-label" for="schedule-date">날짜</label>
+            <input class="field" id="schedule-date" type="date" required>
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="schedule-time">시간 (24시간)</label>
+            <input class="field" id="schedule-time" inputmode="numeric" placeholder="예: 1900" maxlength="5" autocomplete="off" enterkeyhint="done" required>
+          </div>
+        </div>
+        <div class="dialog-actions">
+          <button class="quiet-button" id="schedule-cancel" type="button">취소</button>
+          <button class="primary-button" id="schedule-submit" type="submit">추가</button>
+        </div>
+      </form>
+      <p class="schedule-empty" id="schedule-empty">이 날의 일정이 없어요.</p>
+      <ul class="schedule-list" id="schedule-list" aria-label="시간순 일정"></ul>
+    </section>
+
+    <section class="agenda" aria-labelledby="selected-date">
+      <header class="day-overview">
+        <div>
+          <div class="date-meta">
+            <span class="date-year" id="date-year"></span>
+            <span class="today-label" id="today-label" hidden>오늘</span>
+          </div>
+          <h1 class="selected-date" id="selected-date"></h1>
+        </div>
+        <div class="day-progress">
+          <div class="progress-meta">
+            <span class="progress-label">완료</span>
+            <span class="progress-count" id="progress-count"></span>
+          </div>
+          <progress class="progress-bar" id="progress" max="1" value="0" aria-label="선택한 날짜의 완료 진행률"></progress>
+        </div>
+      </header>
+
+      <section aria-labelledby="tasks-heading">
+        <div class="task-card card">
+          <h2 class="section-title" id="tasks-heading" tabindex="-1">할 일</h2>
+          <div class="task-groups" id="task-groups"></div>
+        </div>
+        <div class="task-card-actions" id="task-card-actions">
+          <p class="task-move-status" id="task-move-status" role="status"></p>
+        </div>
+      </section>
+      <p class="storage-warning" id="storage-warning" role="status" hidden>이 브라우저에서는 현재 입력을 저장할 수 없어요. 페이지를 닫으면 입력 내용이 사라질 수 있어요.</p>
+    </section>
+
+  </main>
+
+  <dialog class="settings card" id="date-jump-dialog" aria-labelledby="date-jump-title">
+    <div class="card-heading settings-heading">
+      <h2 class="section-title" id="date-jump-title">날짜 이동</h2>
+      <form method="dialog"><button class="icon-button close-button" aria-label="닫기">×</button></form>
+    </div>
+    <form class="date-jump-form" id="date-jump-form">
+      <div class="field-group">
+        <label class="field-label" for="jump-date">이동할 날짜</label>
+        <input class="field" id="jump-date" type="date" required>
+      </div>
+      <div class="dialog-actions"><button class="primary-button" type="submit">이동</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="settings card" id="settings" aria-labelledby="settings-title">
+    <div class="card-heading settings-heading">
+      <h2 class="section-title" id="settings-title">앱 설정</h2>
+      <form method="dialog"><button class="icon-button close-button" aria-label="닫기">×</button></form>
+    </div>
+    <div class="dialog-tabs" role="tablist" aria-label="앱 설정 항목">
+      <button class="dialog-tab" id="category-tab" type="button" role="tab" aria-controls="category-panel" aria-selected="true">카테고리 관리</button>
+      <button class="dialog-tab" id="theme-tab" type="button" role="tab" aria-controls="theme-panel" aria-selected="false" tabindex="-1">테마</button>
+    </div>
+    <div id="category-panel" role="tabpanel" aria-labelledby="category-tab">
+      <ul class="settings-list" id="settings-list" aria-label="카테고리 목록"></ul>
+      <form class="category-form" id="category-form">
+        <div class="field-group">
+          <label class="field-label" for="category-name">카테고리 이름</label>
+          <input class="field" id="category-name" maxlength="24" autocomplete="off" placeholder="예: 운동" required>
+        </div>
+        <fieldset class="palette">
+          <legend>색상</legend>
+          <div class="swatches" id="swatches"></div>
+        </fieldset>
+        <div class="dialog-actions">
+          <button class="quiet-button" id="cancel-edit" type="button" hidden>수정 취소</button>
+          <button class="primary-button" id="save-category" type="submit">카테고리 추가</button>
+        </div>
+      </form>
+    </div>
+    <div class="theme-panel" id="theme-panel" role="tabpanel" aria-labelledby="theme-tab" hidden>
+      <fieldset class="palette">
+        <legend>화면 모드</legend>
+        <div class="mode-options">
+          <label class="mode-option"><input type="radio" name="app-mode" value="light" checked>라이트 모드</label>
+          <label class="mode-option"><input type="radio" name="app-mode" value="dark">다크 모드</label>
+        </div>
+      </fieldset>
+      <fieldset class="palette">
+        <legend>앱 테마 색상</legend>
+        <div class="swatches" id="theme-swatches"></div>
+        <label class="custom-color"><input id="app-color" type="color" value="#234a39">색상 직접 선택</label>
+      </fieldset>
+    </div>
+  </dialog>
+
+  <dialog class="settings card task-details" id="task-details" aria-labelledby="task-details-title">
+    <div class="card-heading settings-heading">
+      <h2 class="section-title" id="task-details-title">할 일</h2>
+      <form method="dialog"><button class="icon-button close-button" aria-label="닫기">×</button></form>
+    </div>
+    <div class="dialog-tabs" role="tablist" aria-label="할 일 설정">
+      <button class="dialog-tab" id="edit-tab" type="button" role="tab" aria-controls="edit-panel" aria-selected="true">수정</button>
+      <button class="dialog-tab" id="memo-tab" type="button" role="tab" aria-controls="memo-panel" aria-selected="false" tabindex="-1">메모</button>
+    </div>
+    <form id="task-details-form" novalidate>
+      <div class="task-fields" id="edit-panel" role="tabpanel" aria-labelledby="edit-tab">
+        <div class="field-group">
+          <label class="field-label" for="edit-task-name">이름</label>
+          <input class="field" id="edit-task-name" maxlength="120" required>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="edit-task-date">날짜</label>
+          <input class="field" id="edit-task-date" type="date" required>
+        </div>
+      </div>
+      <div class="field-group" id="memo-panel" role="tabpanel" aria-labelledby="memo-tab" hidden>
+        <label class="field-label" for="edit-task-memo">메모 내용</label>
+        <textarea class="field task-memo" id="edit-task-memo" rows="6" placeholder="메모를 입력하세요"></textarea>
+      </div>
+      <div class="dialog-actions"><button class="primary-button" type="submit">저장</button></div>
+    </form>
+  </dialog>
+
+  <dialog class="settings card remove-dialog" id="remove-task" aria-labelledby="remove-title" aria-describedby="remove-message">
+    <h2 class="section-title" id="remove-title">할 일을 삭제할까요?</h2>
+    <p class="remove-message" id="remove-message"></p>
+    <form class="dialog-actions" method="dialog">
+      <button class="quiet-button" value="cancel" autofocus>취소</button>
+      <button class="primary-button remove-button" value="delete">삭제</button>
+    </form>
+  </dialog>
+
+  <dialog class="settings card remove-dialog" id="remove-category" aria-labelledby="remove-category-title" aria-describedby="remove-category-message">
+    <h2 class="section-title" id="remove-category-title">카테고리를 삭제할까요?</h2>
+    <p class="remove-message" id="remove-category-message"></p>
+    <form id="remove-category-form">
+      <div class="category-removal-fields">
+        <div class="field-group" id="category-destination-field" hidden>
+          <label class="field-label" for="category-destination">할 일을 옮길 카테고리</label>
+          <select class="field" id="category-destination"></select>
+        </div>
+        <div class="field-group" id="category-replacement-field" hidden>
+          <label class="field-label" for="category-replacement">할 일을 옮길 새 카테고리 이름</label>
+          <input class="field" id="category-replacement" maxlength="24" autocomplete="off">
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button class="quiet-button" id="cancel-category-removal" type="button" autofocus>취소</button>
+        <button class="primary-button remove-button" type="submit">삭제</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="visually-hidden" id="announcement" role="status"></div>
+  <p class="visually-hidden" id="reorder-instructions">핸들을 잠깐 꾹 누른 뒤 끌어 놓으세요. 위아래 방향키로 순서를, 좌우 방향키로 카테고리를 변경할 수 있어요.</p>
+  <p class="visually-hidden" id="category-order-instructions">핸들을 꾹 누른 뒤 끌거나 위아래 방향키로 순서를 바꾸세요.</p>
+
+  <script>
+    "use strict";
+
+    const get = id => document.getElementById(id);
+    const prefix = "haru-planner.v1.";
+    const datePattern = /^\d{4,}-\d{2}-\d{2}$/;
+    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    const accentPattern = /^#[\da-f]{6}$/i;
+    const scheduleHeatSteps = [.12, .24, .36, .50, .64];
+    const defaultCategories = [
+      { id: "personal", name: "일상", color: "#497b56" },
+      { id: "work", name: "업무", color: "#5075aa" },
+    ];
+    const defaultCategoryId = defaultCategories[0].id;
+    const palette = [
+      { label: "초록", color: "#497b56" },
+      { label: "파랑", color: "#5075aa" },
+      { label: "보라", color: "#825a9d" },
+      { label: "분홍", color: "#af5775" },
+      { label: "주황", color: "#b45d36" },
+      { label: "겨자", color: "#8b702a" },
+      { label: "청록", color: "#397c7e" },
+    ];
+    const defaultDarkAccent = "#97a6bb";
+    const themePalettes = {
+      light: [
+        { label: "숲 초록", color: "#234a39" },
+        { label: "코발트", color: "#496384", legacyColors: ["#345cc0"], page: "#f5f6f7", hero: ["#253143", "#2e3a4d"] },
+        { label: "아이리스", color: "#695580", legacyColors: ["#754bb6"], page: "#f6f5f7", hero: ["#30283b", "#3a3245"] },
+        { label: "라즈베리", color: "#85566c", legacyColors: ["#b0436e"], page: "#f8f5f6", hero: ["#3a2831", "#45333c"] },
+        { label: "코랄", color: "#966951", legacyColors: ["#b85238"], page: "#f8f6f3", hero: ["#3c2b26", "#473530"] },
+        { label: "꿀빛", color: "#80683c", legacyColors: ["#8b631a"], page: "#f8f6f1", hero: ["#372d20", "#42382b"] },
+        { label: "바다 청록", color: "#49736d", legacyColors: ["#16766f"], page: "#f3f6f5", hero: ["#1e3434", "#293e3e"] },
+      ],
+      dark: [
+        { label: "민트", color: "#91a99e", legacyColors: ["#a0beaf", "#8dcbb4"], hero: ["#293b34", "#33453d"] },
+        { label: "달빛 파랑", color: defaultDarkAccent, legacyColors: ["#a5b5ce", "#99b9f4"], hero: ["#2c3747", "#353f50"] },
+        { label: "라벤더", color: "#aa9bb8", legacyColors: ["#b8abc9", "#c2aff1"], hero: ["#363043", "#403b4e"] },
+        { label: "로즈", color: "#b495a3", legacyColors: ["#c6a4b3", "#e3a3bd"], hero: ["#3e303a", "#493b45"] },
+        { label: "앰버", color: "#b5a183", legacyColors: ["#c9b08d", "#e4ba81"], hero: ["#3d3226", "#483c2f"] },
+        { label: "세이지", color: "#a2ad91", legacyColors: ["#b4bd9d", "#bdca9c"], hero: ["#343a2d", "#3e4437"] },
+        { label: "아쿠아", color: "#8fa9ae", legacyColors: ["#9dbbc1", "#8bcbd6"], hero: ["#2b3940", "#344249"] },
+      ],
+    };
+    const monthFormat = new Intl.DateTimeFormat("ko-KR", { year: "numeric", month: "long" });
+    const dayFormat = new Intl.DateTimeFormat("ko-KR", { month: "long", day: "numeric", weekday: "long" });
+    const fullDateFormat = new Intl.DateTimeFormat("ko-KR", { dateStyle: "full" });
+    const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    const memoSegmenter = typeof Intl.Segmenter === "function" ? new Intl.Segmenter("ko", { granularity: "grapheme" }) : null;
+    const memoPreviewLimit = 48;
+    const taskDragDelay = 350;
+    const taskHoldTolerance = 8;
+    const dayOffsets = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
+    const categories = new Map(defaultCategories.map(category => [category.id, category]));
+    const tasks = new Map();
+    const orders = new Map();
+    const schedules = new Map();
+    const preferences = new Map();
+    const recordsByKind = { category: categories, task: tasks, order: orders, schedule: schedules, preference: preferences };
+    const taskGroups = get("task-groups");
+    const scheduleForm = get("schedule-form");
+    const scheduleName = get("schedule-name");
+    const scheduleMemo = get("schedule-memo");
+    const scheduleTime = get("schedule-time");
+    const scheduleDate = get("schedule-date");
+    const dateJumpDialog = get("date-jump-dialog");
+    const jumpDate = get("jump-date");
+    const categoryName = get("category-name");
+    const settings = get("settings");
+    const settingsList = get("settings-list");
+    const categoryForm = get("category-form");
+    const removeCategoryDialog = get("remove-category");
+    const categoryDestination = get("category-destination");
+    const categoryReplacement = get("category-replacement");
+    const appModes = settings.querySelectorAll('input[name="app-mode"]');
+    const appColor = get("app-color");
+    const themeSwatches = get("theme-swatches");
+    const taskDetails = get("task-details");
+    const removeDialog = get("remove-task");
+    const editTaskName = get("edit-task-name");
+    const editTaskDate = get("edit-task-date");
+    const editTaskMemo = get("edit-task-memo");
+
+    let selectedDate = dateKey(new Date());
+    let visibleMonth = startOfMonth(parseDate(selectedDate));
+    let composer = null;
+    let scheduleDraftDate = null;
+    let editingSchedule = null;
+    let editingCategory = null;
+    let activeDrag = null;
+    let categoryDrag = null;
+    let categoryToRemove = null;
+    let originalTask = null;
+    let itemToRemove = null;
+    let storage;
+
+    function element(tag, className, label) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (label !== undefined) node.textContent = label;
+      return node;
+    }
+
+    function dateKey(date) {
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${String(date.getFullYear()).padStart(4, "0")}-${month}-${day}`;
+    }
+
+    function calendarDate(year, month, day) {
+      const date = new Date(2000, 0, 1, 12);
+      date.setFullYear(year, month, day);
+      return date;
+    }
+
+    function parseDate(key) {
+      const [year, month, day] = key.split("-").map(Number);
+      return calendarDate(year, month - 1, day);
+    }
+
+    function startOfMonth(date, offset = 0) {
+      return calendarDate(date.getFullYear(), date.getMonth() + offset, 1);
+    }
+
+    function newId() {
+      return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
+    }
+
+    function announce(message) {
+      get("announcement").textContent = message;
+    }
+
+    // Store records separately so independent changes from another tab are preserved.
+    function restoreRecord(key, value) {
+      const [kind, id] = key.slice(prefix.length).split(".");
+      if (!id || !value) return;
+      let record;
+      try {
+        record = JSON.parse(value);
+      } catch {
+        return;
+      }
+      if (!record || record.id !== id) return;
+
+      if (kind === "category" && (
+        (record.deleted === true && (record.replacedBy === null || typeof record.replacedBy === "string")) ||
+        (typeof record.name === "string" && palette.some(item => item.color === record.color))
+      )) {
+        categories.set(id, record);
+      }
+      if (kind === "task" && typeof record.name === "string" && typeof record.categoryId === "string"
+          && datePattern.test(record.date) && typeof record.done === "boolean") {
+        tasks.set(id, record);
+      }
+      if (kind === "order" && Array.isArray(record.taskIds) && record.taskIds.every(item => typeof item === "string")) {
+        orders.set(id, record);
+      }
+      if (kind === "schedule" && typeof record.name === "string" && typeof record.memo === "string" && typeof record.time === "string"
+          && datePattern.test(record.date) && timePattern.test(record.time)) {
+        schedules.set(id, record);
+      }
+      if (kind === "preference" && (
+        (id === "mode" && ["light", "dark"].includes(record.value)) ||
+        (id === "category-order" && Array.isArray(record.value) && record.value.every(item => typeof item === "string")) ||
+        (["accent", "accent-light", "accent-dark"].includes(id) && typeof record.value === "string" && accentPattern.test(record.value))
+      )) {
+        preferences.set(id, record);
+      }
+    }
+
+    function loadRecords() {
+      try {
+        storage = window.localStorage;
+        for (const key of Object.keys(storage)) {
+          if (key.startsWith(prefix)) restoreRecord(key, storage.getItem(key));
+        }
+      } catch {
+        get("storage-warning").hidden = false;
+      }
+    }
+
+    function saveRecord(kind, record) {
+      recordsByKind[kind].set(record.id, record);
+      try {
+        storage.setItem(`${prefix}${kind}.${record.id}`, JSON.stringify(record));
+      } catch {
+        get("storage-warning").hidden = false;
+      }
+      queueCloud(`${prefix}${kind}.${record.id}`, JSON.stringify(record));
+    }
+
+    // Cloud synchronization: local cache + persisted per-record pending queue.
+    const cloudEnabled = typeof google !== 'undefined' && !!google.script?.run;
+    const queuePrefix = 'haru-cloud.pending.';
+    const pending = new Map();
+    let cloudBusy = false, cloudTimer = null;
+    let cloudCacheOK = true;
+    function cloudStatus(message) { get('cloud-status').textContent = message; }
+    function queueCloud(key, value) {
+      if (!cloudEnabled) return;
+      const change = { key, value, op: newId() };
+      pending.set(key, change);
+      try { storage.setItem(queuePrefix + key, JSON.stringify(change)); }
+      catch { cloudCacheOK = false; }
+      cloudStatus('저장 중…');
+      clearTimeout(cloudTimer);
+      cloudTimer = setTimeout(syncCloud, 350);
+    }
+    function loadPending() {
+      try {
+        for (const k of Object.keys(storage)) if (k.startsWith(queuePrefix)) {
+          const p = JSON.parse(storage.getItem(k));
+          if (p && p.key === k.slice(queuePrefix.length) && typeof p.op === 'string') pending.set(p.key, p);
+        }
+      } catch { cloudCacheOK = false; }
+      for (const p of pending.values()) {
+        if (p.value === null) removeCached(p.key);
+        else restoreRecord(p.key, p.value);
+      }
+    }
+    function removeCached(key) {
+      const [kind, id] = key.slice(prefix.length).split('.');
+      if (kind === 'category' && defaultCategories.some(c => c.id === id)) {
+        categories.set(id, defaultCategories.find(c => c.id === id));
+      } else recordsByKind[kind]?.delete(id);
+      try { storage.removeItem(key); } catch { cloudCacheOK = false; }
+    }
+    function applyCloud(records) {
+      const remote = new Map(records.map(r => [r.key, r.value]));
+      const current = new Map();
+      for (const [kind, map] of Object.entries(recordsByKind)) for (const [id, record] of map) current.set(`${prefix}${kind}.${id}`, JSON.stringify(record));
+      let changed = false;
+      for (const [key, value] of remote) {
+        if (pending.has(key) || !key.startsWith(prefix)) continue;
+        if (current.get(key) !== value) { restoreRecord(key, value); changed = true; }
+        try { if (storage.getItem(key) !== value) storage.setItem(key, value); } catch { cloudCacheOK = false; }
+      }
+      for (const [key, value] of current) {
+        if (remote.has(key) || pending.has(key)) continue;
+        const [kind, id] = key.slice(prefix.length).split('.');
+        if (kind === 'category' && defaultCategories.some(c => c.id === id && JSON.stringify(c) === value)) continue;
+        removeCached(key); changed = true;
+      }
+      if (changed) {
+        const focusedId = document.activeElement?.id;
+        if (taskDetails.open && originalTask && !tasks.has(originalTask.id)) taskDetails.close();
+        if (editingSchedule && !schedules.has(editingSchedule.id)) { scheduleDraftDate = null; resetScheduleForm(); }
+        applyTheme(); renderCalendar(); renderAgenda();
+        if (settings.open) renderSettingsList();
+        if (focusedId) get(focusedId)?.focus({ preventScroll: true });
+      }
+    }
+    function syncCloud() {
+      if (!cloudEnabled || cloudBusy || activeDrag) return;
+      if (!navigator.onLine) { cloudStatus('오프라인 · ' + (pending.size ? '전송 대기 ' + pending.size + '건' : '로컬 보기')); return; }
+      cloudBusy = true;
+      const batch = [...pending.values()].slice(0, 100);
+      google.script.run.withSuccessHandler(records => {
+        cloudBusy = false;
+        for (const p of batch) if (pending.get(p.key)?.op === p.op) {
+          pending.delete(p.key);
+          try {
+            const k = queuePrefix + p.key;
+            if (JSON.parse(storage.getItem(k) || 'null')?.op === p.op) storage.removeItem(k);
+          } catch { cloudCacheOK = false; }
+        }
+        // Avoid interrupting a drag or a live editor with a remote redraw.
+        if (!activeDrag && !taskDetails.open && !settings.open && !removeDialog.open && !editingSchedule) applyCloud(records);
+        cloudStatus(pending.size ? `전송 대기 ${pending.size}건` : '동기화됨 ' + new Date().toLocaleTimeString('ko-KR', {hour:'2-digit', minute:'2-digit'}) + (cloudCacheOK ? '' : ' · 로컬 저장 제한'));
+        if (pending.size) { clearTimeout(cloudTimer); cloudTimer = setTimeout(syncCloud, 350); }
+      }).withFailureHandler(error => {
+        cloudBusy = false;
+        cloudStatus('동기화 실패 · 재시도 예정' + (cloudCacheOK ? '' : ' · 로컬 저장 제한'));
+        console.error('Haru sync:', error);
+      }).syncRecords(batch);
+    }
+    function startCloud() {
+      get('download').hidden = true;
+      get('cloud-tools').hidden = !cloudEnabled;
+      if (!cloudEnabled) { cloudStatus('로컬 모드'); return; }
+      cloudStatus('연결 중…');
+      loadPending(); applyTheme(); renderCalendar(); renderAgenda();
+      syncCloud();
+      setInterval(() => { if (!document.hidden || pending.size) syncCloud(); }, 25000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) syncCloud(); });
+      window.addEventListener('online', syncCloud);
+      window.addEventListener('offline', () => cloudStatus('오프라인 · 로컬 모드'));
+      get('cloud-sync').addEventListener('click', syncCloud);
+    }
+
+    function activeThemeMode() {
+      return preferences.get("mode")?.value ?? "light";
+    }
+
+    function migrateThemeAccent() {
+      const legacy = preferences.get("accent");
+      if (legacy && !preferences.has("accent-light") && !preferences.has("accent-dark")) {
+        saveRecord("preference", { id: `accent-${activeThemeMode()}`, value: legacy.value });
+      }
+    }
+
+    function relativeLuminance(channels) {
+      const [r, g, b] = channels.map(value => {
+        const channel = value / 255;
+        return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+      });
+      return .2126 * r + .7152 * g + .0722 * b;
+    }
+
+    function hexChannels(color) {
+      const hex = color.slice(1);
+      const full = hex.length === 3 ? [...hex].map(digit => digit + digit).join("") : hex;
+      return [0, 2, 4].map(index => Number.parseInt(full.slice(index, index + 2), 16));
+    }
+
+    function tintHex(base, tint, strength) {
+      const channels = hexChannels(base).map((channel, index) => {
+        const blended = Math.round(channel + (tint[index] - channel) * strength);
+        return blended.toString(16).padStart(2, "0");
+      });
+      return `#${channels.join("")}`;
+    }
+
+    function applyCalendarHeat(root, accent, styles) {
+      const surface = hexChannels(styles.getPropertyValue("--surface").trim());
+      const ink = hexChannels(styles.getPropertyValue("--ink").trim());
+      // Keep the steps distinguishable even when a custom theme nearly matches the calendar surface.
+      const distance = Math.max(...accent.map((value, index) => Math.abs(value - surface[index])));
+      const heatColor = distance < 48 ? accent.map((value, index) => value * .65 + ink[index] * .35) : accent;
+      for (const [index, strength] of scheduleHeatSteps.entries()) {
+        const color = surface.map((value, channel) => Math.round(value + (heatColor[channel] - value) * strength));
+        root.style.setProperty(`--schedule-heat-${index + 1}`, `rgb(${color.join(" ")})`);
+        root.style.setProperty(`--schedule-heat-ink-${index + 1}`, relativeLuminance(color) > .179 ? "#000" : "#fff");
+      }
+    }
+
+    function applyTheme(previewColor) {
+      const mode = activeThemeMode();
+      const colors = themePalettes[mode];
+      const defaultAccent = mode === "dark" ? defaultDarkAccent : colors[0].color;
+      const selectedColor = (previewColor ?? preferences.get(`accent-${mode}`)?.value ?? defaultAccent).toLowerCase();
+      // Match saved preset colors to the revised palette without rewriting preferences.
+      const preset = colors.find(option => option.color === selectedColor || option.legacyColors?.includes(selectedColor));
+      const accent = preset?.color ?? selectedColor;
+      const channels = hexChannels(accent);
+      const fill = mode === "dark" && relativeLuminance(channels) < .16
+        ? channels.map(value => Math.round(value * .64 + 255 * .36))
+        : channels;
+      const page = mode === "dark" ? tintHex("#202226", fill, .025) : preset?.page ?? "";
+      const surface = mode === "dark" ? tintHex("#2c2e32", fill, .05) : "";
+      const root = document.documentElement;
+      root.dataset.theme = mode;
+      root.classList.toggle("light-forest", mode === "light" && accent === themePalettes.light[0].color);
+      root.style.setProperty("--accent", accent);
+      root.style.setProperty("--accent-fill", `rgb(${fill.join(" ")})`);
+      root.style.setProperty("--on-accent", relativeLuminance(fill) > .179 ? "#000" : "#fff");
+      root.style.setProperty("--page", page);
+      root.style.setProperty("--surface", surface);
+      root.style.setProperty("--hero-start", preset?.hero?.[0] ?? "");
+      root.style.setProperty("--hero-end", preset?.hero?.[1] ?? "");
+      const styles = getComputedStyle(root);
+      document.querySelector('meta[name="theme-color"]').content = styles.getPropertyValue("--page").trim();
+      applyCalendarHeat(root, fill, styles);
+      for (const input of appModes) input.checked = input.value === mode;
+      if (themeSwatches.dataset.mode !== mode) {
+        renderSwatches(themeSwatches, "app-accent", colors);
+        themeSwatches.dataset.mode = mode;
+      }
+      for (const swatch of themeSwatches.children) swatch.checked = swatch.value === accent;
+      appColor.value = accent;
+    }
+
+    function activeCategory(id) {
+      const category = categories.get(id);
+      return category?.deleted ? undefined : category;
+    }
+
+    function orderedCategories() {
+      const order = preferences.get("category-order")?.value ?? [];
+      const rank = new Map(order.map((id, index) => [id, index]));
+      return [...categories.values()].filter(category => !category.deleted)
+        .sort((a, b) => (rank.get(a.id) ?? order.length) - (rank.get(b.id) ?? order.length));
+    }
+
+    function chosenCategory(id) {
+      let category = categories.get(id);
+      if (category?.deleted) {
+        // Follow replacements so tasks saved on another device still reach the right category.
+        const visited = new Set();
+        while (category?.deleted && !visited.has(category.id)) {
+          visited.add(category.id);
+          category = categories.get(category.replacedBy);
+        }
+      }
+      return category && !category.deleted ? category : activeCategory(defaultCategoryId) ?? orderedCategories()[0];
+    }
+
+    function renderCalendar() {
+      get("month-label").textContent = monthFormat.format(visibleMonth);
+      const today = dateKey(new Date());
+      const monthStart = dateKey(visibleMonth);
+      const tabDate = selectedDate.slice(0, -2) === monthStart.slice(0, -2) ? selectedDate : monthStart;
+      const taskCounts = new Map();
+      const incompleteDates = new Set();
+      for (const task of tasks.values()) {
+        taskCounts.set(task.date, (taskCounts.get(task.date) ?? 0) + 1);
+        if (!task.done) incompleteDates.add(task.date);
+      }
+      const scheduleCounts = new Map();
+      for (const item of schedules.values()) {
+        scheduleCounts.set(item.date, (scheduleCounts.get(item.date) ?? 0) + 1);
+      }
+      const fragment = document.createDocumentFragment();
+      for (let index = 0; index < 42; index += 1) {
+        const date = calendarDate(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1 - visibleMonth.getDay() + index);
+        const key = dateKey(date);
+        const taskCount = taskCounts.get(key) ?? 0;
+        const scheduleCount = scheduleCounts.get(key) ?? 0;
+        const day = element("button", "day", date.getDate());
+        day.type = "button";
+        day.id = `day-${key}`;
+        day.dataset.date = key;
+        day.tabIndex = key === tabDate ? 0 : -1;
+        day.classList.toggle("outside-month", date.getMonth() !== visibleMonth.getMonth());
+        day.classList.toggle("has-tasks", incompleteDates.has(key));
+        if (scheduleCount) {
+          const level = Math.min(scheduleCount, scheduleHeatSteps.length);
+          day.dataset.scheduleLevel = level;
+          day.style.setProperty("--day-heat", `var(--schedule-heat-${level})`);
+          day.style.setProperty("--day-heat-ink", `var(--schedule-heat-ink-${level})`);
+        }
+        day.setAttribute("aria-pressed", String(key === selectedDate));
+        if (key === today) day.setAttribute("aria-current", "date");
+        const labels = [fullDateFormat.format(date)];
+        if (taskCount) {
+          labels.push(`할 일 ${taskCount}개`);
+          if (!incompleteDates.has(key)) labels.push("할 일 모두 완료");
+        }
+        if (scheduleCount) labels.push(`일정 ${scheduleCount}개`);
+        day.setAttribute("aria-label", labels.join(", "));
+        day.addEventListener("click", () => selectDate(key, true));
+        fragment.append(day);
+      }
+      get("days").replaceChildren(fragment);
+    }
+
+    function selectDate(key, focusDate = false) {
+      if (key !== selectedDate) get("task-move-status").textContent = "";
+      selectedDate = key;
+      visibleMonth = startOfMonth(parseDate(key));
+      renderCalendar();
+      renderAgenda();
+      if (focusDate) get(`day-${key}`).focus({ preventScroll: true });
+    }
+
+    function renderProgress(dayTasks) {
+      const completed = dayTasks.filter(task => task.done).length;
+      get("progress-count").textContent = `${completed} / ${dayTasks.length}`;
+      get("progress").max = dayTasks.length || 1;
+      get("progress").value = completed;
+    }
+
+    function renderSchedules() {
+      const items = [...schedules.values()]
+        .filter(item => item.date === selectedDate)
+        .sort((a, b) => a.time.localeCompare(b.time) || (a.addedAt ?? 0) - (b.addedAt ?? 0));
+      const open = scheduleDraftDate === selectedDate;
+      scheduleForm.hidden = !open;
+      scheduleForm.setAttribute("aria-label", editingSchedule ? "일정 수정" : "일정 등록");
+      get("schedule-submit").textContent = editingSchedule ? "변경 저장" : "추가";
+      get("schedule-add").setAttribute("aria-expanded", String(open));
+      get("schedule-empty").hidden = open || items.length > 0;
+      get("schedule-list").replaceChildren(...items.map(item => {
+        const row = element("li", "schedule-item");
+        const entry = element("label", "schedule-entry");
+        const checkbox = element("input", "completion-checkbox check-mark");
+        checkbox.type = "checkbox";
+        checkbox.id = `schedule-check-${item.id}`;
+        checkbox.checked = item.done === true;
+        checkbox.addEventListener("change", () => {
+          const current = schedules.get(item.id);
+          if (!current) return;
+          saveRecord("schedule", { ...current, done: checkbox.checked });
+          announce(checkbox.checked ? "일정을 완료했어요." : "일정의 완료 체크를 해제했어요.");
+        });
+        const time = element("time", "schedule-time", item.time);
+        time.dateTime = item.time;
+        const details = element("span", "schedule-text");
+        const title = element("span", "schedule-name", item.name);
+        title.id = `schedule-title-${item.id}`;
+        checkbox.setAttribute("aria-labelledby", title.id);
+        details.append(title);
+        if (item.memo) details.append(element("span", "schedule-note", item.memo));
+        entry.append(checkbox, time, details);
+        const options = renderItemOptions(item.name, `schedule-options-${item.id}`, [
+          ["수정", () => openScheduleEditor(item)],
+          ["삭제", () => openRemoveDialog(item.id, "schedule")],
+        ]);
+        row.append(entry, options);
+        return row;
+      }));
+    }
+
+    function resetScheduleForm() {
+      editingSchedule = null;
+      scheduleForm.reset();
+      scheduleName.setCustomValidity("");
+      scheduleTime.setCustomValidity("");
+      scheduleDate.setCustomValidity("");
+    }
+
+    function closeScheduleForm() {
+      const editingId = editingSchedule?.id;
+      scheduleDraftDate = null;
+      resetScheduleForm();
+      renderSchedules();
+      (get(`schedule-options-${editingId}`) ?? get("schedule-add")).focus();
+    }
+
+    function openScheduleEditor(item) {
+      resetScheduleForm();
+      editingSchedule = item;
+      scheduleDraftDate = item.date;
+      scheduleName.value = item.name;
+      scheduleMemo.value = item.memo;
+      scheduleTime.value = item.time;
+      scheduleDate.value = item.date;
+      renderSchedules();
+      scheduleName.focus();
+    }
+
+    function normalizeScheduleTime(input) {
+      let value = input.trim().normalize("NFKC");
+      if (/^\d{3,4}$/.test(value)) {
+        const digits = value.padStart(4, "0");
+        value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+      } else if (/^\d:\d{2}$/.test(value)) {
+        value = `0${value}`;
+      }
+      return timePattern.test(value) ? value : "";
+    }
+
+    function validateScheduleName() {
+      const name = scheduleName.value.trim();
+      scheduleName.setCustomValidity(name ? "" : "일정 이름을 입력해 주세요.");
+      scheduleName.reportValidity();
+      return name;
+    }
+
+    get("schedule-add").addEventListener("click", () => {
+      if (editingSchedule || scheduleDraftDate !== selectedDate) {
+        resetScheduleForm();
+        scheduleDate.value = selectedDate;
+      }
+      scheduleDraftDate = selectedDate;
+      renderSchedules();
+      scheduleName.focus();
+    });
+    get("schedule-cancel").addEventListener("click", closeScheduleForm);
+    for (const field of [scheduleName, scheduleTime, scheduleDate]) {
+      field.addEventListener("input", () => field.setCustomValidity(""));
+    }
+    // A numeric mobile keyboard need not offer a colon.
+    scheduleTime.addEventListener("input", () => {
+      const raw = scheduleTime.value.normalize("NFKC");
+      if (/^\d{4}$/.test(raw) && scheduleTime.selectionStart === scheduleTime.value.length) {
+        scheduleTime.value = `${raw.slice(0, 2)}:${raw.slice(2)}`;
+      }
+    });
+    scheduleTime.addEventListener("blur", () => {
+      const time = normalizeScheduleTime(scheduleTime.value);
+      if (time) scheduleTime.value = time;
+    });
+    scheduleForm.addEventListener("keydown", event => {
+      if (event.isComposing || event.keyCode === 229) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeScheduleForm();
+        return;
+      }
+      if (event.key !== "Enter") return;
+      if (event.target === scheduleName) {
+        event.preventDefault();
+        if (validateScheduleName()) scheduleMemo.focus();
+      } else if (event.target === scheduleMemo && !event.shiftKey) {
+        event.preventDefault();
+        scheduleTime.focus();
+      } else if (event.target === scheduleDate) {
+        event.preventDefault();
+        scheduleTime.focus();
+      } else if (event.target === scheduleTime) {
+        event.preventDefault();
+        scheduleForm.requestSubmit();
+      }
+    });
+    scheduleForm.addEventListener("submit", event => {
+      event.preventDefault();
+      if (scheduleDraftDate !== selectedDate) return;
+      const name = validateScheduleName();
+      if (!name) return;
+      if (!scheduleDate.validity.valid || !datePattern.test(scheduleDate.value)) {
+        scheduleDate.setCustomValidity("올바른 날짜를 선택해 주세요.");
+        scheduleDate.reportValidity();
+        return;
+      }
+      const time = normalizeScheduleTime(scheduleTime.value);
+      if (!time) {
+        scheduleTime.setCustomValidity("00:00부터 23:59 사이의 시간을 입력해 주세요.");
+        scheduleTime.reportValidity();
+        return;
+      }
+      const current = editingSchedule && schedules.get(editingSchedule.id);
+      if (editingSchedule && !current) {
+        closeScheduleForm();
+        return;
+      }
+      const memo = scheduleMemo.value.trim();
+      const updated = current ? { ...current } : { id: newId(), date: scheduleDate.value, addedAt: Date.now(), done: false };
+      if (!editingSchedule || scheduleDate.value !== editingSchedule.date) updated.date = scheduleDate.value;
+      if (!editingSchedule || name !== editingSchedule.name) updated.name = name;
+      if (!editingSchedule || time !== editingSchedule.time) updated.time = time;
+      if (!editingSchedule || memo !== editingSchedule.memo) updated.memo = memo;
+      saveRecord("schedule", updated);
+      const moved = updated.date !== selectedDate;
+      closeScheduleForm();
+      if (moved) selectDate(updated.date);
+      else renderCalendar();
+      announce(moved ? "일정을 저장하고 해당 날짜로 이동했어요." : current ? "일정을 수정했어요." : "일정을 추가했어요.");
+    });
+
+    function categoryDot(category) {
+      const dot = element("span", "dot");
+      dot.style.setProperty("--dot-color", category.color);
+      dot.setAttribute("aria-hidden", "true");
+      return dot;
+    }
+
+    function visibleComposerCategory() {
+      return composer?.date === selectedDate ? composer.categoryId : null;
+    }
+
+    function openTaskComposer(categoryId) {
+      if (visibleComposerCategory() !== categoryId) {
+        const name = composer?.date === selectedDate ? composer.name : "";
+        composer = { categoryId, date: selectedDate, name };
+        renderTaskGroups(tasksForDay());
+      }
+      get("task-name").focus();
+    }
+
+    function closeTaskComposer(categoryId) {
+      composer = null;
+      renderTaskGroups(tasksForDay());
+      get(`category-add-${categoryId}`).focus();
+    }
+
+    function renderTaskComposer(draft) {
+      const row = element("li", "task-composer-row");
+      row.id = "task-composer-row";
+      const form = element("form", "task-composer");
+      const input = element("input", "field task-input");
+      input.id = "task-name";
+      input.setAttribute("aria-label", "할 일 이름");
+      input.placeholder = "할 일을 입력하세요";
+      input.autocomplete = "off";
+      input.maxLength = 120;
+      input.required = true;
+      input.value = draft.name;
+      input.addEventListener("input", () => {
+        draft.name = input.value;
+        input.setCustomValidity("");
+      });
+      const add = element("button", "primary-button", "추가");
+      add.type = "submit";
+      const close = element("button", "icon-button close-button", "×");
+      close.type = "button";
+      close.setAttribute("aria-label", "할 일 입력 닫기");
+      close.addEventListener("click", () => closeTaskComposer(draft.categoryId));
+      form.addEventListener("keydown", event => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        closeTaskComposer(draft.categoryId);
+      });
+      form.addEventListener("submit", event => {
+        event.preventDefault();
+        const name = input.value.trim();
+        if (!name) {
+          input.setCustomValidity("할 일 이름을 입력해 주세요.");
+          input.reportValidity();
+          return;
+        }
+        const { categoryId, date } = draft;
+        const id = newId();
+        saveRecord("task", { id, categoryId, date, name, done: false, addedAt: Date.now() });
+        composer = null;
+        renderCalendar();
+        renderAgenda();
+        get(`task-${id}`).focus({ preventScroll: true });
+        announce("할 일을 추가했어요.");
+      });
+      form.append(input, add, close);
+      row.append(form);
+      return row;
+    }
+
+    function tasksForDay() {
+      return [...tasks.values()].filter(task => task.date === selectedDate);
+    }
+
+    function orderedTasks(groupTasks, date, categoryId) {
+      const sourceCategories = new Set([categoryId, ...groupTasks.map(task => task.categoryId)]);
+      const ids = [...new Set([...sourceCategories].flatMap(id => orders.get(`${date}/${id}`)?.taskIds ?? []))];
+      const position = new Map(ids.map((id, index) => [id, index]));
+      return groupTasks.sort((a, b) => {
+        const rank = (position.get(a.id) ?? ids.length) - (position.get(b.id) ?? ids.length);
+        return rank || (a.addedAt ?? 0) - (b.addedAt ?? 0);
+      });
+    }
+
+    function moveIncompleteTasksToNextDay() {
+      const incomplete = tasksForDay().filter(task => !task.done);
+      if (!incomplete.length) return;
+
+      const nextDate = parseDate(selectedDate);
+      nextDate.setDate(nextDate.getDate() + 1);
+      const destination = dateKey(nextDate);
+      const nextDayTasks = [...tasks.values()].filter(task => task.date === destination);
+
+      for (const { id: categoryId } of orderedCategories()) {
+        const inCategory = task => chosenCategory(task.categoryId).id === categoryId;
+        const moving = orderedTasks(incomplete.filter(inCategory), selectedDate, categoryId);
+        if (!moving.length) continue;
+
+        const existing = orderedTasks(nextDayTasks.filter(inCategory), destination, categoryId);
+        const taskIds = [...existing, ...moving].map(task => task.id);
+        saveRecord("order", { id: `${destination}/${categoryId}`, taskIds });
+        for (const task of moving) saveRecord("task", { ...task, date: destination });
+      }
+
+      renderCalendar();
+      renderAgenda();
+      get("task-move-status").textContent = `미완료 할 일 ${incomplete.length}개를 ${dayFormat.format(nextDate)}로 옮겼어요.`;
+    }
+
+    function rowsWithSameStatus(row) {
+      return [...row.parentElement.children].filter(item => item.dataset.done === row.dataset.done);
+    }
+
+    function captureReorderLayout(items, idFor, scrollTop, drag) {
+      if (reducedMotion.matches || !Element.prototype.animate) return null;
+      const boxes = new Map();
+      for (const item of items) {
+        boxes.set(idFor(item), item.getBoundingClientRect());
+      }
+      const previewId = drag?.preview ? idFor(drag.row) : null;
+      if (previewId) boxes.set(previewId, drag.preview.node.getBoundingClientRect());
+      return { boxes, previewId, scrollTop };
+    }
+
+    function animateReorderLayout(before, items, idFor, scrollTop, animationId) {
+      if (!before || reducedMotion.matches) return;
+      const positions = [...items].map(item => [item, item.getBoundingClientRect()]);
+      for (const [item, box] of positions) {
+        const id = idFor(item);
+        const oldBox = before.boxes.get(id);
+        if (!oldBox) continue;
+        const fromPreview = id === before.previewId;
+        const x = oldBox.left - box.left;
+        const y = oldBox.top - box.top + (fromPreview ? 0 : before.scrollTop - scrollTop);
+        if (!fromPreview && Math.abs(x) + Math.abs(y) < 1) continue;
+
+        const scale = fromPreview ? ` scale(${oldBox.width / box.width}, ${oldBox.height / box.height})` : "";
+        const animation = item.animate([
+          { transform: `translate3d(${x}px, ${y}px, 0)${scale}`, transformOrigin: "top left" },
+          { transform: "none", transformOrigin: "top left" },
+        ], { duration: fromPreview ? 235 : 190, easing: "cubic-bezier(.2, .75, .25, 1)" });
+        animation.id = animationId;
+      }
+    }
+
+    const taskLayoutRows = ".task-row, .task-group-heading, .task-composer-row";
+    const taskLayoutId = item => item.dataset.taskId ?? item.id;
+    const categoryLayoutId = item => item.dataset.settingsCategory;
+
+    function captureTaskLayout(drag) {
+      return captureReorderLayout(taskGroups.querySelectorAll(taskLayoutRows), taskLayoutId, scrollY, drag);
+    }
+
+    function animateTaskLayout(before) {
+      animateReorderLayout(before, taskGroups.querySelectorAll(taskLayoutRows), taskLayoutId, scrollY, "task-slide");
+    }
+
+    function moveTaskRow(row, target, after, before) {
+      if (row.dataset.done !== target.dataset.done) return;
+      const task = tasks.get(row.dataset.taskId);
+      const categoryId = chosenCategory(task.categoryId).id;
+      const orderId = `${task.date}/${categoryId}`;
+      const dayTasks = tasksForDay();
+      const group = orderedTasks(dayTasks.filter(item => chosenCategory(item.categoryId).id === categoryId), task.date, categoryId);
+      const ids = rowsWithSameStatus(row).map(item => item.dataset.taskId);
+      const previous = ids.indexOf(task.id);
+      ids.splice(previous, 1);
+      const next = ids.indexOf(target.dataset.taskId) + Number(after);
+      if (previous === next) return;
+      ids.splice(next, 0, task.id);
+      const layout = before ?? captureTaskLayout();
+
+      // Keep each task's place in the category when it is checked or unchecked.
+      let index = 0;
+      const taskIds = group.map(item => item.done === task.done ? ids[index++] : item.id);
+      saveRecord("order", { id: orderId, taskIds });
+      renderTaskGroups(dayTasks);
+      get(`move-${task.id}`).focus({ preventScroll: true });
+      animateTaskLayout(layout);
+      announce(`${task.name}, 순서 ${next + 1}번.`);
+    }
+
+    function moveTaskToCategory(id, categoryId, before, insertBeforeId) {
+      const task = tasks.get(id);
+      const category = activeCategory(categoryId);
+      if (!task || !category || chosenCategory(task.categoryId).id === categoryId) return;
+      const layout = before ?? captureTaskLayout();
+      if (insertBeforeId !== undefined) {
+        const destination = tasksForDay().filter(item => chosenCategory(item.categoryId).id === categoryId);
+        const group = orderedTasks(destination, task.date, categoryId);
+        const insertion = group.findIndex(item => item.id === insertBeforeId && item.done === task.done);
+        const taskIds = group.map(item => item.id);
+        taskIds.splice(insertion === -1 ? taskIds.length : insertion, 0, id);
+        // A destination can safely store an order for a task before the task arrives.
+        saveRecord("order", { id: `${task.date}/${categoryId}`, taskIds });
+      }
+      saveRecord("task", { ...task, categoryId, addedAt: Date.now() });
+      renderTaskGroups(tasksForDay());
+      get(`move-${id}`).focus();
+      animateTaskLayout(layout);
+      announce(`${category.name} 카테고리로 옮겼어요.`);
+    }
+
+    function startDragHold(event, row) {
+      const handle = event.currentTarget;
+      handle.setPointerCapture(event.pointerId);
+      const drag = {
+        handle, row, pointerId: event.pointerId, pointerType: event.pointerType,
+        x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY,
+        ready: false, started: false, target: null, after: false, frame: 0,
+      };
+      drag.holdTimer = setTimeout(() => {
+        drag.startX = drag.x;
+        drag.startY = drag.y;
+        drag.ready = true;
+        handle.classList.add("drag-ready");
+      }, taskDragDelay);
+      return drag;
+    }
+
+    function releaseDragHold(drag) {
+      clearTimeout(drag.holdTimer);
+      cancelAnimationFrame(drag.frame);
+      drag.handle.classList.remove("drag-ready");
+      if (drag.handle.hasPointerCapture(drag.pointerId)) drag.handle.releasePointerCapture(drag.pointerId);
+    }
+
+    function dragMoved(event, drag, cancel) {
+      if (!drag || event.pointerId !== drag.pointerId) return false;
+      drag.x = event.clientX;
+      drag.y = event.clientY;
+      const distance = Math.hypot(drag.x - drag.startX, drag.y - drag.startY);
+      if (!drag.ready) {
+        if (distance > taskHoldTolerance) cancel();
+        return false;
+      }
+      return drag.started || distance >= 5;
+    }
+
+    function preventScrollWhileDragging(event, drag, cancel) {
+      if (!drag || drag.handle !== event.currentTarget || drag.pointerType !== "touch") return;
+      if (event.touches.length !== 1) {
+        cancel();
+        return;
+      }
+      // Leave the browser's native scroll gesture available until the hold completes.
+      if (drag.ready && event.cancelable) event.preventDefault();
+    }
+
+    function beginTaskDrag(event, row) {
+      if (!event.isPrimary || event.button !== 0 || activeDrag || categoryDrag) return;
+      activeDrag = Object.assign(startDragHold(event, row), {
+        rows: rowsWithSameStatus(row), categoryId: row.closest(".task-group").dataset.dropCategory,
+        area: null, insertBefore: null,
+      });
+    }
+
+    function startTaskDrag(drag) {
+      for (const animation of taskGroups.getAnimations?.({ subtree: true }) ?? []) {
+        if (animation.id === "task-slide") animation.cancel();
+      }
+      drag.rowIndex = drag.rows.indexOf(drag.row);
+      drag.height = drag.row.getBoundingClientRect().height;
+      drag.started = true;
+      drag.row.classList.add("dragging");
+
+      if (!reducedMotion.matches) {
+        const box = drag.row.getBoundingClientRect();
+        const preview = element("div", "task-row task-drag-preview");
+        preview.inert = true;
+        preview.setAttribute("aria-hidden", "true");
+        preview.style.left = `${box.left}px`;
+        preview.style.width = `${box.width}px`;
+        preview.style.setProperty("--category-color", chosenCategory(drag.categoryId).color);
+        const label = drag.row.querySelector(".task").cloneNode(true);
+        for (const child of label.querySelectorAll("[id]")) child.removeAttribute("id");
+        preview.append(label, element("span", "task-handle"));
+        document.body.append(preview);
+        drag.row.classList.add("dragging-with-preview");
+        drag.preview = { node: preview, height: preview.offsetHeight };
+        positionTaskPreview(drag);
+      }
+      drag.frame = requestAnimationFrame(() => paintTaskDrag(drag));
+    }
+
+    function positionTaskPreview(drag) {
+      const preview = drag.preview;
+      if (!preview) return;
+      const y = Math.max(8, Math.min(drag.y - preview.height - 8, innerHeight - preview.height - 8));
+      preview.node.style.transform = `translate3d(0, ${y}px, 0)`;
+    }
+
+    function shiftDragRows(drag, target, after) {
+      if (!drag.preview) return;
+      // Make space visually while keeping the hit areas in their original positions.
+      const insertion = target ? drag.rows.indexOf(target) + Number(after) : drag.rowIndex;
+      for (const [index, peer] of drag.rows.entries()) {
+        if (index >= insertion && index < drag.rowIndex) peer.style.setProperty("--drag-shift", `translateY(${drag.height}px)`);
+        else if (index > drag.rowIndex && index < insertion) peer.style.setProperty("--drag-shift", `translateY(${-drag.height}px)`);
+        else peer.style.removeProperty("--drag-shift");
+      }
+    }
+
+    function setTaskDropTarget(drag, row = null, after = false) {
+      if (row === drag.target && after === drag.after) return;
+      drag.target?.classList.remove("drop-before", "drop-after");
+      drag.target = row;
+      drag.after = after;
+      row?.classList.add(after ? "drop-after" : "drop-before");
+      shiftDragRows(drag, row, after);
+    }
+
+    function setTaskDropArea(drag, area = null, insertBefore = null) {
+      if (area === drag.area && insertBefore === drag.insertBefore) return;
+      if (drag.area && area !== drag.area) {
+        const oldList = drag.area.querySelector(".task-list");
+        oldList.classList.remove("empty-drop");
+        oldList.style.removeProperty("--drop-space");
+        for (const row of oldList.children) {
+          row.classList.remove("drop-before", "drop-after");
+          row.style.removeProperty("--drag-shift");
+        }
+      }
+      drag.area = area;
+      drag.insertBefore = insertBefore;
+      if (!area) return;
+
+      const list = area.querySelector(".task-list");
+      const rows = [...list.children];
+      const insertion = insertBefore ? rows.indexOf(insertBefore) : rows.length;
+      list.classList.toggle("empty-drop", rows.length === 0);
+      if (drag.preview) list.style.setProperty("--drop-space", `${drag.height}px`);
+      for (const [index, row] of rows.entries()) {
+        row.classList.toggle("drop-before", row === insertBefore);
+        row.classList.toggle("drop-after", !insertBefore && row === rows.at(-1));
+        if (drag.preview && index >= insertion) row.style.setProperty("--drag-shift", `translateY(${drag.height}px)`);
+        else row.style.removeProperty("--drag-shift");
+      }
+    }
+
+    function destinationInsertion(drag, area) {
+      const list = area.querySelector(".task-list");
+      const listTop = list.getBoundingClientRect().top;
+      const done = drag.row.dataset.done;
+      // Offset measurements exclude transforms, so opening a gap cannot move the hit target.
+      for (const row of list.children) {
+        if (row.dataset.done === done && drag.y < listTop + row.offsetTop + row.offsetHeight / 2) return row;
+        if (done === "false" && row.dataset.done !== done) return row;
+      }
+      return null;
+    }
+
+    function updateTaskDropTarget(drag) {
+      const hovered = document.elementFromPoint(drag.x, drag.y)?.closest("[data-drop-category]");
+      if (hovered && hovered.dataset.dropCategory !== drag.categoryId) {
+        setTaskDropTarget(drag);
+        setTaskDropArea(drag, hovered, destinationInsertion(drag, hovered));
+        return;
+      }
+      setTaskDropArea(drag);
+      const bounds = drag.row.parentElement.getBoundingClientRect();
+      const top = bounds.top + drag.rows[0].offsetTop;
+      const finalRow = drag.rows.at(-1);
+      const bottom = bounds.top + finalRow.offsetTop + finalRow.offsetHeight;
+      if (drag.x < bounds.left - 12 || drag.x > bounds.right + 12 || drag.y < top - 6 || drag.y > bottom + 6) {
+        setTaskDropTarget(drag);
+        return;
+      }
+      let last = null;
+      for (const row of drag.rows) {
+        if (row === drag.row) continue;
+        if (drag.y < bounds.top + row.offsetTop + row.offsetHeight / 2) {
+          setTaskDropTarget(drag, row === drag.row.nextElementSibling ? null : row);
+          return;
+        }
+        last = row;
+      }
+      setTaskDropTarget(drag, last === drag.row.previousElementSibling ? null : last, true);
+    }
+
+    function paintTaskDrag(drag) {
+      const edge = Math.min(64, innerHeight / 5);
+      const above = Math.max(0, edge - drag.y);
+      const below = Math.max(0, drag.y - innerHeight + edge);
+      if (above || below) window.scrollBy(0, Math.round((below - above) / 5));
+      if (drag.needsPaint || drag.scrollTop !== scrollY) {
+        drag.needsPaint = false;
+        drag.scrollTop = scrollY;
+        updateTaskDropTarget(drag);
+        positionTaskPreview(drag);
+      }
+      drag.frame = requestAnimationFrame(() => paintTaskDrag(drag));
+    }
+
+    function clearTaskDrag() {
+      const drag = activeDrag;
+      if (!drag) return;
+      activeDrag = null;
+      releaseDragHold(drag);
+      setTaskDropTarget(drag);
+      setTaskDropArea(drag);
+      drag.row.classList.remove("dragging", "dragging-with-preview");
+      drag.preview?.node.remove();
+    }
+
+    taskGroups.addEventListener("pointermove", event => {
+      const drag = activeDrag;
+      if (!dragMoved(event, drag, clearTaskDrag)) return;
+      drag.needsPaint = true;
+      if (!drag.started) startTaskDrag(drag);
+    });
+    taskGroups.addEventListener("pointerup", event => {
+      const drag = activeDrag;
+      if (!drag || event.pointerId !== drag.pointerId) return;
+      if (drag.started) {
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        updateTaskDropTarget(drag);
+        positionTaskPreview(drag);
+      }
+      const { row, target, after, area, insertBefore } = drag;
+      const before = area || target ? captureTaskLayout(drag) : null;
+      clearTaskDrag();
+      if (area) moveTaskToCategory(row.dataset.taskId, area.dataset.dropCategory, before, insertBefore?.dataset.taskId ?? null);
+      else if (target) moveTaskRow(row, target, after, before);
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      taskGroups.addEventListener(type, event => {
+        if (activeDrag?.pointerId === event.pointerId) clearTaskDrag();
+      });
+    }
+    window.addEventListener("blur", () => {
+      clearTaskDrag();
+      clearCategoryDrag();
+    });
+    taskGroups.addEventListener("keydown", event => {
+      if (event.key === "Escape" && activeDrag) clearTaskDrag();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key !== "Escape") return;
+      const options = event.target.closest(".task-options[open]");
+      if (options) {
+        options.open = false;
+        options.querySelector("summary").focus();
+      }
+    });
+
+    document.addEventListener("click", event => {
+      for (const options of document.querySelectorAll(".task-options[open]")) {
+        if (!options.contains(event.target)) options.open = false;
+      }
+    });
+
+    function memoSnippet(memo) {
+      const text = (memo ?? "").trim().replace(/\s+/g, " ");
+      if (text.length <= memoPreviewLimit) return text;
+      const characters = [];
+      for (const item of memoSegmenter?.segment(text) ?? text) {
+        if (characters.length === memoPreviewLimit) {
+          return `${characters.slice(0, -1).join("")}…`;
+        }
+        characters.push(typeof item === "string" ? item : item.segment);
+      }
+      return text;
+    }
+
+    function renderItemOptions(label, id, menu) {
+      const options = element("details", "task-options");
+      const summary = element("summary", "", "⋯");
+      summary.id = id;
+      summary.setAttribute("aria-label", `${label} 옵션`);
+      const actions = element("div", "task-menu card");
+      for (const [name, action, buttonId] of menu) {
+        const button = element("button", name === "삭제" ? "remove-option" : "", name);
+        button.type = "button";
+        if (buttonId) button.id = buttonId;
+        button.addEventListener("click", () => {
+          options.open = false;
+          summary.focus({ preventScroll: true });
+          action();
+        });
+        actions.append(button);
+      }
+      options.append(summary, actions);
+      return options;
+    }
+
+    function renderTaskList(items, draft) {
+      const list = element("ul", "task-list");
+      const composerRow = draft && renderTaskComposer(draft);
+      for (const task of items) {
+        if (composerRow && task.done && !composerRow.parentElement) list.append(composerRow);
+        const row = element("li", "task-row");
+        row.dataset.taskId = task.id;
+        row.dataset.done = String(task.done);
+        const label = element("label", "task");
+        const checkbox = element("input", "completion-checkbox check-mark");
+        checkbox.type = "checkbox";
+        checkbox.id = `task-${task.id}`;
+        checkbox.checked = task.done;
+        checkbox.addEventListener("change", () => {
+          const focused = document.activeElement === checkbox;
+          saveRecord("task", { ...tasks.get(task.id), done: checkbox.checked });
+          const dayTasks = tasksForDay();
+          renderCalendar();
+          renderProgress(dayTasks);
+          renderTaskGroups(dayTasks);
+          if (focused) get(checkbox.id).focus({ preventScroll: true });
+          announce(checkbox.checked ? "할 일을 완료했어요." : "완료 체크를 해제했어요.");
+        });
+        const text = element("span", "task-text");
+        const title = element("span", "task-name", task.name);
+        title.id = `title-${task.id}`;
+        checkbox.setAttribute("aria-labelledby", title.id);
+        text.append(title);
+        const snippet = memoSnippet(task.memo);
+        if (snippet) {
+          const memo = element("small", "memo-preview", snippet);
+          memo.id = `memo-preview-${task.id}`;
+          checkbox.setAttribute("aria-describedby", memo.id);
+          text.append(memo);
+        }
+        label.append(checkbox, text);
+        row.append(label);
+
+        const handle = element("button", "task-handle");
+        handle.type = "button";
+        handle.id = `move-${task.id}`;
+        handle.title = "잠깐 꾹 누른 뒤 끌어서 순서 또는 카테고리 변경";
+        handle.setAttribute("aria-label", `${task.name} 순서 또는 카테고리 변경`);
+        handle.setAttribute("aria-describedby", "reorder-instructions");
+        handle.addEventListener("pointerdown", event => beginTaskDrag(event, row));
+        handle.addEventListener("touchmove", event => preventScrollWhileDragging(event, activeDrag, clearTaskDrag), { passive: false });
+        handle.addEventListener("contextmenu", event => event.preventDefault());
+        handle.addEventListener("keydown", event => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+            event.preventDefault();
+            const ids = orderedCategories().map(category => category.id);
+            const index = ids.indexOf(chosenCategory(task.categoryId).id);
+            const categoryId = ids[index + (event.key === "ArrowLeft" ? -1 : 1)];
+            if (categoryId) moveTaskToCategory(task.id, categoryId);
+          }
+          if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+            event.preventDefault();
+            const after = event.key === "ArrowDown";
+            const target = after ? row.nextElementSibling : row.previousElementSibling;
+            if (target) moveTaskRow(row, target, after);
+          }
+        });
+        const options = renderItemOptions(task.name, `options-${task.id}`, [
+          ["수정", () => openTaskDetails(task.id, "edit")],
+          ["메모", () => openTaskDetails(task.id, "memo")],
+          ["삭제", () => openRemoveDialog(task.id)],
+        ]);
+        row.append(handle, options);
+        list.append(row);
+      }
+      if (composerRow && !composerRow.parentElement) list.append(composerRow);
+      return list;
+    }
+
+    function renderTaskGroups(dayTasks) {
+      clearTaskDrag();
+      const ordered = orderedCategories();
+      get("move-incomplete-tasks").disabled = !ordered.length || !dayTasks.some(task => !task.done);
+      if (!ordered.length) {
+        const empty = element("div", "category-empty");
+        const help = element("p", "", "할 일을 정리할 카테고리를 추가해 주세요.");
+        const add = element("button", "quiet-button", "카테고리 추가");
+        add.type = "button";
+        add.addEventListener("click", () => get("app-settings").click());
+        empty.append(help, add);
+        taskGroups.replaceChildren(empty);
+        return;
+      }
+      const groups = new Map();
+      for (const task of dayTasks) {
+        const category = chosenCategory(task.categoryId);
+        if (!groups.has(category.id)) groups.set(category.id, []);
+        groups.get(category.id).push(task);
+      }
+
+      const composerCategory = visibleComposerCategory();
+      const sections = [];
+      for (const category of ordered) {
+        const draft = composerCategory === category.id ? composer : null;
+        const groupTasks = groups.get(category.id) ?? [];
+        const section = element("section", "task-group");
+        section.dataset.dropCategory = category.id;
+        section.style.setProperty("--category-color", category.color);
+        const heading = element("h3", "task-group-name");
+        heading.id = `task-group-${category.id}`;
+        heading.append(categoryDot(category), element("span", "category-name", category.name));
+        const add = element("button", "icon-button add-button", "+");
+        add.type = "button";
+        add.id = `category-add-${category.id}`;
+        add.setAttribute("aria-label", `${category.name} 할 일 추가`);
+        add.setAttribute("aria-expanded", String(Boolean(draft)));
+        add.addEventListener("click", () => openTaskComposer(category.id));
+        const groupHeading = element("div", "card-heading task-group-heading");
+        groupHeading.id = `task-group-header-${category.id}`;
+        groupHeading.append(heading, add);
+
+        const sortedTasks = orderedTasks(groupTasks, selectedDate, category.id);
+        sortedTasks.sort((a, b) => Number(a.done) - Number(b.done));
+        const list = renderTaskList(sortedTasks, draft);
+        list.setAttribute("aria-labelledby", heading.id);
+        section.append(groupHeading, list);
+        sections.push(section);
+      }
+      taskGroups.replaceChildren(...sections);
+    }
+
+    function renderAgenda() {
+      const date = parseDate(selectedDate);
+      const dayTasks = tasksForDay();
+      get("date-year").textContent = `${date.getFullYear()}년`;
+      get("selected-date").textContent = dayFormat.format(date);
+      get("today-label").hidden = selectedDate !== dateKey(new Date());
+      renderProgress(dayTasks);
+      renderSchedules();
+      renderTaskGroups(dayTasks);
+    }
+
+    function selectDialogTab(button) {
+      for (const tab of button.parentElement.querySelectorAll('[role="tab"]')) {
+        const selected = tab === button;
+        tab.setAttribute("aria-selected", String(selected));
+        tab.tabIndex = selected ? 0 : -1;
+        get(tab.getAttribute("aria-controls")).hidden = !selected;
+      }
+    }
+
+    function openTaskDetails(id, tab) {
+      originalTask = tasks.get(id);
+      if (!originalTask) return;
+      editTaskName.setCustomValidity("");
+      editTaskName.value = originalTask.name;
+      editTaskDate.value = originalTask.date;
+      editTaskMemo.value = originalTask.memo ?? "";
+      selectDialogTab(get(`${tab}-tab`));
+      taskDetails.showModal();
+      (tab === "memo" ? editTaskMemo : editTaskName).focus();
+    }
+
+    for (const tablist of document.querySelectorAll('[role="tablist"]')) {
+      const tabs = [...tablist.querySelectorAll('[role="tab"]')];
+      tablist.addEventListener("click", event => {
+        const tab = event.target.closest('[role="tab"]');
+        if (tab) selectDialogTab(tab);
+      });
+      tablist.addEventListener("keydown", event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        const direction = event.key === "ArrowLeft" ? -1 : 1;
+        const tab = tabs[(tabs.indexOf(event.target) + direction + tabs.length) % tabs.length];
+        selectDialogTab(tab);
+        tab.focus();
+      });
+    }
+
+    function focusTaskOptions(id) {
+      (get(`options-${id}`) ?? get("tasks-heading")).focus({ preventScroll: true });
+    }
+
+    editTaskName.addEventListener("input", () => editTaskName.setCustomValidity(""));
+    get("task-details-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const current = tasks.get(originalTask.id);
+      if (!current) {
+        taskDetails.close();
+        return;
+      }
+
+      const name = editTaskName.value.trim();
+      if (!name || !editTaskDate.validity.valid) {
+        selectDialogTab(get("edit-tab"));
+        if (!name) {
+          editTaskName.setCustomValidity("할 일 이름을 입력해 주세요.");
+          editTaskName.reportValidity();
+        } else {
+          editTaskDate.reportValidity();
+        }
+        return;
+      }
+
+      const updated = { ...current };
+      if (name !== originalTask.name) updated.name = name;
+      if (editTaskDate.value !== originalTask.date) updated.date = editTaskDate.value;
+      if (editTaskMemo.value !== (originalTask.memo ?? "")) updated.memo = editTaskMemo.value;
+      if (updated.date !== current.date) updated.addedAt = Date.now();
+      saveRecord("task", updated);
+      taskDetails.close();
+      renderCalendar();
+      renderAgenda();
+      focusTaskOptions(updated.id);
+      announce("할 일을 저장했어요.");
+    });
+
+    function openRemoveDialog(id, kind = "task") {
+      const item = recordsByKind[kind].get(id);
+      if (!item) return;
+      itemToRemove = { id, kind };
+      get("remove-title").textContent = kind === "schedule" ? "일정을 삭제할까요?" : "할 일을 삭제할까요?";
+      get("remove-message").textContent = item.memo?.trim() ? `${item.name} · 메모도 함께 삭제돼요.` : item.name;
+      removeDialog.returnValue = "";
+      removeDialog.showModal();
+    }
+
+    removeDialog.addEventListener("close", () => {
+      const removal = itemToRemove;
+      itemToRemove = null;
+      if (removeDialog.returnValue !== "delete" || !removal) return;
+      const { id, kind } = removal;
+      recordsByKind[kind].delete(id);
+      try {
+        storage.removeItem(`${prefix}${kind}.${id}`);
+      } catch {
+        get("storage-warning").hidden = false;
+      }
+      queueCloud(`${prefix}${kind}.${id}`, null);
+      renderCalendar();
+      if (kind === "schedule") {
+        if (editingSchedule?.id === id) closeScheduleForm();
+        else {
+          renderSchedules();
+          get("schedule-add").focus({ preventScroll: true });
+        }
+        announce("일정을 삭제했어요.");
+      } else {
+        renderAgenda();
+        focusTaskOptions(id);
+        announce("할 일을 삭제했어요.");
+      }
+    });
+
+    function categoryIconButton(label, path, action) {
+      const button = element("button", "icon-button");
+      button.type = "button";
+      button.title = label;
+      button.setAttribute("aria-label", label);
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("viewBox", "0 0 24 24");
+      svg.setAttribute("aria-hidden", "true");
+      svg.setAttribute("fill", "none");
+      svg.setAttribute("stroke", "currentColor");
+      svg.setAttribute("stroke-width", "1.75");
+      svg.setAttribute("stroke-linecap", "round");
+      svg.setAttribute("stroke-linejoin", "round");
+      const line = document.createElementNS(svg.namespaceURI, "path");
+      line.setAttribute("d", path);
+      svg.append(line);
+      button.append(svg);
+      button.addEventListener("click", action);
+      return button;
+    }
+
+    function captureCategoryLayout(drag) {
+      return captureReorderLayout(settingsList.children, categoryLayoutId, settingsList.scrollTop, drag);
+    }
+
+    function saveCategoryPosition(id, targetId, after, before) {
+      const ids = orderedCategories().map(category => category.id);
+      const source = ids.indexOf(id);
+      if (source === -1 || !ids.includes(targetId) || id === targetId) return;
+      ids.splice(source, 1);
+      const destination = ids.indexOf(targetId) + Number(after);
+      if (source === destination) return;
+      ids.splice(destination, 0, id);
+      const layout = before ?? captureCategoryLayout();
+      saveRecord("preference", { id: "category-order", value: ids });
+      renderSettingsList();
+      renderTaskGroups(tasksForDay());
+      get(`category-move-${id}`).focus({ preventScroll: true });
+      animateReorderLayout(layout, settingsList.children, categoryLayoutId, settingsList.scrollTop, "category-slide");
+      announce(`${activeCategory(id).name}, 카테고리 순서 ${destination + 1}번.`);
+    }
+
+    function setCategoryDrop(drag, target, after = false) {
+      if (drag.target === target && drag.after === after) return;
+      drag.target?.classList.remove("category-before", "category-after");
+      drag.target = target;
+      drag.after = after;
+      target?.classList.add(after ? "category-after" : "category-before");
+      shiftDragRows(drag, target, after);
+    }
+
+    function updateCategoryDrop(drag, bounds) {
+      if (drag.x < bounds.left - 10 || drag.x > bounds.right + 10 || drag.y < bounds.top - 5 || drag.y > bounds.bottom + 5) {
+        setCategoryDrop(drag, null);
+        return;
+      }
+      const top = bounds.top + settingsList.clientTop - settingsList.scrollTop;
+      let last = null;
+      for (const row of drag.rows) {
+        if (row === drag.row) continue;
+        if (drag.y < top + row.offsetTop + row.offsetHeight / 2) {
+          setCategoryDrop(drag, row === drag.row.nextElementSibling ? null : row);
+          return;
+        }
+        last = row;
+      }
+      setCategoryDrop(drag, last === drag.row.previousElementSibling ? null : last, true);
+    }
+
+    function positionCategoryPreview(drag, bounds) {
+      if (!drag.preview) return;
+      const top = Math.max(8, bounds.top);
+      const bottom = Math.min(innerHeight - 8, bounds.bottom);
+      const y = Math.max(top, Math.min(drag.y - drag.grabOffset, bottom - drag.height));
+      drag.preview.node.style.transform = `translate3d(0, ${y}px, 0)`;
+    }
+
+    function startCategoryDrag(drag) {
+      for (const animation of settingsList.getAnimations?.({ subtree: true }) ?? []) {
+        if (animation.id === "category-slide") animation.cancel();
+      }
+      const box = drag.row.getBoundingClientRect();
+      drag.rows = [...settingsList.children];
+      drag.rowIndex = drag.rows.indexOf(drag.row);
+      drag.height = box.height;
+      drag.grabOffset = drag.startY - box.top;
+      drag.started = true;
+      drag.row.classList.add("category-dragging");
+      if (!reducedMotion.matches) {
+        const preview = element("div", "settings-item category-drag-preview");
+        preview.append(...drag.row.cloneNode(true).children);
+        for (const child of preview.querySelectorAll("[id]")) child.removeAttribute("id");
+        preview.inert = true;
+        preview.setAttribute("aria-hidden", "true");
+        preview.style.left = `${box.left}px`;
+        preview.style.width = `${box.width}px`;
+        preview.style.height = `${box.height}px`;
+        settings.append(preview);
+        drag.row.classList.add("category-dragging-with-preview");
+        drag.preview = { node: preview };
+      }
+      paintCategoryDrag(drag);
+    }
+
+    function paintCategoryDrag(drag) {
+      const box = settingsList.getBoundingClientRect();
+      if (drag.x >= box.left && drag.x <= box.right && drag.y >= box.top - 5 && drag.y <= box.bottom + 5) {
+        const top = Math.max(0, box.top + 22 - drag.y);
+        const bottom = Math.max(0, drag.y - box.bottom + 22);
+        if (top || bottom) settingsList.scrollTop += Math.round((bottom - top) / 5);
+      }
+      updateCategoryDrop(drag, box);
+      positionCategoryPreview(drag, box);
+      drag.frame = requestAnimationFrame(() => paintCategoryDrag(drag));
+    }
+
+    function clearCategoryDrag() {
+      const drag = categoryDrag;
+      if (!drag) return;
+      categoryDrag = null;
+      releaseDragHold(drag);
+      drag.row.classList.remove("category-dragging", "category-dragging-with-preview");
+      setCategoryDrop(drag, null);
+      drag.preview?.node.remove();
+    }
+
+    settingsList.addEventListener("pointermove", event => {
+      const drag = categoryDrag;
+      if (!dragMoved(event, drag, clearCategoryDrag) || drag.started) return;
+      startCategoryDrag(drag);
+    });
+    settingsList.addEventListener("pointerup", event => {
+      const drag = categoryDrag;
+      if (!drag || drag.pointerId !== event.pointerId) return;
+      if (drag.started) {
+        drag.x = event.clientX;
+        drag.y = event.clientY;
+        const box = settingsList.getBoundingClientRect();
+        updateCategoryDrop(drag, box);
+        positionCategoryPreview(drag, box);
+      }
+      const target = drag.target?.dataset.settingsCategory;
+      const { after } = drag;
+      const before = target ? captureCategoryLayout(drag) : null;
+      clearCategoryDrag();
+      if (target) saveCategoryPosition(drag.row.dataset.settingsCategory, target, after, before);
+    });
+    for (const type of ["pointercancel", "lostpointercapture"]) {
+      settingsList.addEventListener(type, event => {
+        if (categoryDrag?.pointerId === event.pointerId) clearCategoryDrag();
+      });
+    }
+    settings.addEventListener("cancel", event => {
+      if (!categoryDrag) return;
+      event.preventDefault();
+      clearCategoryDrag();
+    });
+    settings.addEventListener("close", clearCategoryDrag);
+
+    function renderSettingsList() {
+      clearCategoryDrag();
+      const ordered = orderedCategories();
+      const scrollTop = settingsList.scrollTop;
+      const rows = ordered.map(category => {
+        const row = element("li", "settings-item");
+        row.dataset.settingsCategory = category.id;
+        const handle = element("button", "task-handle");
+        handle.type = "button";
+        handle.id = `category-move-${category.id}`;
+        handle.title = "꾹 누른 뒤 끌어서 카테고리 순서 변경";
+        handle.setAttribute("aria-label", `${category.name} 카테고리 순서 변경`);
+        handle.setAttribute("aria-describedby", "category-order-instructions");
+        handle.disabled = ordered.length < 2;
+        handle.addEventListener("pointerdown", event => {
+          if (event.isPrimary && event.button === 0 && !categoryDrag && !activeDrag) {
+            categoryDrag = startDragHold(event, row);
+          }
+        });
+        handle.addEventListener("touchmove", event => preventScrollWhileDragging(event, categoryDrag, clearCategoryDrag), { passive: false });
+        handle.addEventListener("contextmenu", event => event.preventDefault());
+        handle.addEventListener("keydown", event => {
+          if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+          event.preventDefault();
+          const after = event.key === "ArrowDown";
+          const target = after ? row.nextElementSibling : row.previousElementSibling;
+          if (target) saveCategoryPosition(category.id, target.dataset.settingsCategory, after);
+        });
+        const edit = categoryIconButton(`${category.name} 수정`, "m15 5 4 4M4 20l4-1 12-12a2.8 2.8 0 0 0-4-4L4 15z", () => prepareCategoryForm(category));
+        edit.id = `category-edit-${category.id}`;
+        const remove = categoryIconButton(`${category.name} 삭제`, "M3 6h18M9 6V4h6v2m4 0-1 14H6L5 6m5 4v6m4-6v6", () => openCategoryRemoval(category.id));
+        remove.id = `category-delete-${category.id}`;
+        remove.classList.add("category-delete");
+        row.append(handle, categoryDot(category), element("span", "category-name", category.name), edit, remove);
+        return row;
+      });
+      settingsList.replaceChildren(...rows);
+      settingsList.hidden = !rows.length;
+      settingsList.scrollTop = scrollTop;
+    }
+
+    function configureCategoryRemoval(category) {
+      const candidates = orderedCategories().filter(item => item.id !== category.id);
+      const taskCount = [...tasks.values()].filter(task => chosenCategory(task.categoryId)?.id === category.id).length;
+      const needsDestination = taskCount > 0 && candidates.length > 0;
+      const needsReplacement = taskCount > 0 && !candidates.length;
+      const previous = categoryDestination.value;
+      categoryDestination.replaceChildren(...candidates.map(item => new Option(item.name, item.id)));
+      if (candidates.some(item => item.id === previous)) categoryDestination.value = previous;
+      get("category-destination-field").hidden = !needsDestination;
+      get("category-replacement-field").hidden = !needsReplacement;
+      categoryReplacement.required = needsReplacement;
+      get("remove-category-message").textContent = taskCount
+        ? `‘${category.name}’의 할 일 ${taskCount}개를 다른 카테고리로 옮겨요.`
+        : `‘${category.name}’ 카테고리를 삭제해요.`;
+      return { needsDestination, needsReplacement };
+    }
+
+    function openCategoryRemoval(id) {
+      const category = activeCategory(id);
+      if (!category) return;
+      categoryToRemove = id;
+      categoryDestination.replaceChildren();
+      categoryReplacement.value = "";
+      categoryReplacement.setCustomValidity("");
+      configureCategoryRemoval(category);
+      removeCategoryDialog.showModal();
+    }
+
+    get("cancel-category-removal").addEventListener("click", () => removeCategoryDialog.close());
+    categoryReplacement.addEventListener("input", () => categoryReplacement.setCustomValidity(""));
+    get("remove-category-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const category = activeCategory(categoryToRemove);
+      if (!category) {
+        removeCategoryDialog.close();
+        return;
+      }
+      const { needsDestination, needsReplacement } = configureCategoryRemoval(category);
+      let replacedBy = needsDestination ? categoryDestination.value : null;
+      if (needsReplacement) {
+        const name = categoryReplacement.value.trim();
+        if (!name) {
+          categoryReplacement.setCustomValidity("카테고리 이름을 입력해 주세요.");
+          categoryReplacement.reportValidity();
+          return;
+        }
+        replacedBy = newId();
+        saveRecord("category", { id: replacedBy, name, color: category.color });
+      }
+      // Keep a replacement link for every date, including tasks synced after this change.
+      saveRecord("category", { id: category.id, deleted: true, replacedBy });
+      if (composer?.categoryId === category.id) composer = replacedBy ? { ...composer, categoryId: replacedBy } : null;
+      removeCategoryDialog.close();
+      if (editingCategory === category.id) prepareCategoryForm();
+      renderSettingsList();
+      renderTaskGroups(tasksForDay());
+      (get(`category-edit-${replacedBy}`) ?? categoryName).focus({ preventScroll: true });
+      announce(`${category.name} 카테고리를 삭제했어요.`);
+    });
+
+    function prepareCategoryForm(category = null) {
+      editingCategory = category?.id ?? null;
+      categoryName.setCustomValidity("");
+      categoryName.value = category?.name ?? "";
+      const color = category?.color ?? palette.find(swatch => !orderedCategories().some(item => item.color === swatch.color))?.color ?? palette[0].color;
+      for (const swatch of categoryForm.elements["category-color"]) swatch.checked = swatch.value === color;
+      get("save-category").textContent = category ? "변경 저장" : "카테고리 추가";
+      get("cancel-edit").hidden = !category;
+      categoryName.focus();
+    }
+
+    function renderSwatches(container, name, colors) {
+      const swatches = document.createDocumentFragment();
+      for (const { label, color } of colors) {
+        const swatch = element("input", "swatch");
+        swatch.type = "radio";
+        swatch.name = name;
+        swatch.value = color;
+        swatch.style.setProperty("--swatch", color);
+        swatch.setAttribute("aria-label", label);
+        swatch.title = label;
+        swatches.append(swatch);
+      }
+      container.replaceChildren(swatches);
+    }
+
+    renderSwatches(get("swatches"), "category-color", palette);
+    for (const input of appModes) {
+      input.addEventListener("change", () => {
+        saveRecord("preference", { id: "mode", value: input.value });
+        applyTheme();
+      });
+    }
+    function saveThemeAccent(value) {
+      saveRecord("preference", { id: `accent-${activeThemeMode()}`, value });
+      applyTheme();
+    }
+
+    themeSwatches.addEventListener("change", event => saveThemeAccent(event.target.value));
+    appColor.addEventListener("input", () => applyTheme(appColor.value));
+    appColor.addEventListener("change", () => saveThemeAccent(appColor.value));
+
+    get("month-jump").addEventListener("click", () => {
+      const monthStart = dateKey(visibleMonth);
+      jumpDate.value = selectedDate.slice(0, -2) === monthStart.slice(0, -2) ? selectedDate : monthStart;
+      dateJumpDialog.showModal();
+      jumpDate.focus();
+    });
+    get("date-jump-form").addEventListener("submit", event => {
+      event.preventDefault();
+      if (!jumpDate.validity.valid || !datePattern.test(jumpDate.value)) return;
+      const date = jumpDate.value;
+      dateJumpDialog.close();
+      selectDate(date, true);
+    });
+    get("previous-month").addEventListener("click", () => {
+      visibleMonth = startOfMonth(visibleMonth, -1);
+      renderCalendar();
+    });
+    get("next-month").addEventListener("click", () => {
+      visibleMonth = startOfMonth(visibleMonth, 1);
+      renderCalendar();
+    });
+    get("today-button").addEventListener("click", () => selectDate(dateKey(new Date()), true));
+    get("days").addEventListener("keydown", event => {
+      if (!event.target.dataset.date || !Object.hasOwn(dayOffsets, event.key)) return;
+      event.preventDefault();
+      const date = parseDate(event.target.dataset.date);
+      date.setDate(date.getDate() + dayOffsets[event.key]);
+      selectDate(dateKey(date), true);
+    });
+
+    get("app-settings").addEventListener("click", () => {
+      renderSettingsList();
+      selectDialogTab(get("category-tab"));
+      settings.showModal();
+      prepareCategoryForm();
+    });
+    get("cancel-edit").addEventListener("click", () => prepareCategoryForm());
+    categoryName.addEventListener("input", () => categoryName.setCustomValidity(""));
+    categoryForm.addEventListener("submit", event => {
+      event.preventDefault();
+      const name = categoryName.value.trim();
+      const matchingName = category => category.id !== editingCategory && category.name.toLowerCase() === name.toLowerCase();
+      if (!name || orderedCategories().some(matchingName)) {
+        categoryName.setCustomValidity(name ? "이미 사용 중인 이름이에요." : "카테고리 이름을 입력해 주세요.");
+        categoryName.reportValidity();
+        return;
+      }
+
+      const id = editingCategory ?? newId();
+      const color = categoryForm.elements["category-color"].value;
+      saveRecord("category", { id, name, color });
+      settings.close();
+      renderTaskGroups(tasksForDay());
+      announce("카테고리를 저장했어요.");
+    });
+
+    window.addEventListener("storage", event => {
+      if (!event.key?.startsWith(prefix) || event.storageArea !== storage) return;
+      // Read the current record in case more than one write was queued.
+      const value = storage.getItem(event.key);
+      restoreRecord(event.key, value);
+      const [kind, id] = event.key.slice(prefix.length).split(".");
+      if (kind === "preference" && id !== "category-order") {
+        if (!value) preferences.delete(id);
+        applyTheme();
+        return;
+      }
+      if (!value && kind === "preference") preferences.delete(id);
+      if (kind === "schedule") {
+        const focusedId = document.activeElement?.id;
+        if (!value) schedules.delete(id);
+        renderCalendar();
+        if (!value && editingSchedule?.id === id) closeScheduleForm();
+        else {
+          renderSchedules();
+          if (focusedId) get(focusedId)?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      if (!value && kind === "task") {
+        tasks.delete(id);
+        if (taskDetails.open && !tasks.has(originalTask.id)) taskDetails.close();
+      }
+      const focusedId = document.activeElement?.id;
+      renderCalendar();
+      renderAgenda();
+      if (settings.open) renderSettingsList();
+      if (focusedId) get(focusedId)?.focus({ preventScroll: true });
+    });
+
+    get("task-card-actions").append(renderItemOptions("할 일 목록", "task-list-options", [
+      ["미완료 할 일 다음 날로 옮기기", moveIncompleteTasksToNextDay, "move-incomplete-tasks"],
+    ]));
+
+    loadRecords();
+    migrateThemeAccent();
+    applyTheme();
+    renderCalendar();
+    renderAgenda();
+    startCloud();
+  </script>
+</body>
+</html>

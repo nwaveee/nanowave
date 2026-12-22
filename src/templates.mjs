@@ -275,17 +275,6 @@ function relatedProjects(ids, projects) {
   </section>`;
 }
 
-function timeline(updates) {
-  return `<section class="body-section" id="changelog">
-    <h2>Changelog</h2>
-    ${updates?.length ? `<ol class="timeline">${updates.map(update => `<li>
-      ${update.date ? `<time class="mono" datetime="${update.date}">${update.date}</time>` : ''}
-      ${update.version ? `<span class="timeline-version mono">${esc(update.version)}</span>` : ''}
-      <strong>${esc(update.title)}</strong>${update.description ? `<p>${esc(update.description)}</p>` : ''}
-    </li>`).join('')}</ol>` : '<p>등록된 업데이트 기록이 없습니다.</p>'}
-  </section>`;
-}
-
 function sourceId(pack, index) {
   return `file-${pack.id}-${index + 1}`;
 }
@@ -322,7 +311,10 @@ function sourceCode(project, release) {
     ${repository ? `<div class="source-actions">${outbound(repository, 'GitHub 소스코드 보기', 'button')}</div>` : ''}
     ${packages.map(pack => `<section class="source-package">
       <h3>${esc(pack.title)} <span class="version mono">${esc(pack.version)}</span></h3>
-      <p class="source-license">라이선스 ${esc(pack.license.id)}</p>
+      <p class="source-license">
+        ${pack.publishedOn ? `공개일 <time datetime="${esc(pack.publishedOn)}">${esc(pack.publishedOn)}</time> · ` : ''}
+        라이선스 ${esc(pack.license?.id ?? '미지정')}
+      </p>
       <div class="source-actions">
         <a class="button button--dark" href="${sitePath(pack.downloadPath + '.zip')}" download>전체 소스코드 다운로드 ${arrow('down')}</a>
         ${pack.singleFile ? `<a class="button" href="${sitePath(pack.downloadPath + '.txt')}" download="${esc(pack.singleFile.split('/').at(-1))}">HTML 파일 다운로드 ${arrow('down')}</a>` : ''}
@@ -350,7 +342,7 @@ export function projectDetail(project, notes, release) {
     .join('');
   const sections = [
     ['overview','Overview'], ['preview','Preview'], ['features','Features'],
-    ['setup','Setup Guide'], ['source','Source Code'], ['changelog','Changelog']
+    ['setup','Setup Guide'], ['source','Source Code']
   ];
   const related = notes.filter(note => note.projects.includes(project.id));
   return `<div class="page-hero detail-hero"><div class="wrap page-hero-inner">
@@ -374,7 +366,6 @@ export function projectDetail(project, notes, release) {
       </section>
       ${setupGuide(release)}
       ${sourceCode(project, release)}
-      ${timeline(project.updates)}
       ${related.length ? `<section class="body-section"><h2>관련 개발 기록</h2><ul class="related-list">${related.map(note =>
         `<li><a href="${notePath(note)}">${esc(note.title)}${arrow('right')}</a></li>`
       ).join('')}</ul></section>` : ''}

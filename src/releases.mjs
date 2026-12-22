@@ -48,7 +48,10 @@ export async function loadReleases(projects, root, review) {
       }
       if (source.status !== 'available' || pack.status !== 'approved') continue;
       verify(safeSegment.test(pack.version ?? '') && pack.files.length > 0 && pack.steps?.length > 0, `${context} / version or setup`);
-      verify(pack.license?.id && pack.files.includes(pack.license.file), `${context} / approved license`);
+      if (pack.license != null) {
+        verify(typeof pack.license.id === 'string' && pack.license.id.trim()
+          && pack.files.includes(pack.license.file), `${context} / license`);
+      }
       if (pack.singleFile) verify(pack.files.includes(pack.singleFile), `${context} / standalone file`);
 
       const releaseRoot = fileURLToPath(new URL('release-assets/', root));

@@ -1,0 +1,1334 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>벼락치기 타이머</title>
+  <style>
+    :root {
+      color-scheme: light;
+      font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+      --page: #f4f3ee; --surface: #fffefa; --ink: #252d29; --muted: #59645d;
+      --line: #dedfd7; --tint: #e8eee6; --accent: #305748; --on-accent: #fff;
+      --hero-background: #fdfcfa;
+      --hero-shadow: 0 5px 18px rgba(42, 40, 38, .08);
+      --hero-ink: #292929; --hero-muted: #5f5f5f; --hero-detail: #494949;
+      --day-ink: #666;
+      --hero-focus: radial-gradient(ellipse at center, #fcfefa, #e4f2e7 72%);
+      --focus-button-bg: #fff; --focus-button-ink: #393939; --focus-button-line: #d8d7d5;
+      --focus-button-hover: #f5f4f2; --focus-hover-line: #bcbab7;
+      --focus-active-bg: #e4f3e9; --focus-active-ink: #1b563a; --focus-active-line: #9fcdb1;
+      --focus-dot: #939393; --focus-active-dot: #2b9a5e; --error: #a43834;
+      background: var(--page); color: var(--ink);
+    }
+    :root[data-theme="dark"] {
+      color-scheme: dark;
+      --page: #1d2421; --surface: #262e29; --ink: #e5e9df; --muted: #b4c1b6;
+      --line: #3e4b42; --tint: #34443a; --accent: #b8d1b0; --on-accent: #202c24;
+      --hero-background: #303633;
+      --hero-shadow: 0 5px 18px rgba(0, 0, 0, .22);
+      --hero-ink: #e5ebdc; --hero-muted: #afc2b4; --hero-detail: #adc397;
+      --day-ink: #b7bcb9;
+      --hero-focus: radial-gradient(ellipse 65% 66% at center, #20362c, #192e24 48%, #101e17);
+      --focus-button-bg: #293831; --focus-button-ink: #dce8de; --focus-button-line: #46594e;
+      --focus-button-hover: #32433a; --focus-hover-line: #657a6b;
+      --focus-active-bg: #304a3b; --focus-active-ink: #d0ead4; --focus-active-line: #5f866f;
+      --focus-dot: #8c9a8f; --focus-active-dot: #84cc9e; --error: #f0aba5;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body, h1, h2, h3, p { margin: 0; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    button:disabled { cursor: default; opacity: .55; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .app {
+      width: min(1500px, 100%); margin: auto; height: 100dvh;
+      padding: clamp(12px, 2.1vw, 32px);
+      padding-block-start: clamp(6px, .65vw, 10px);
+      display: grid; grid-template-rows: auto auto minmax(0, 1fr);
+    }
+    .masthead, .top-actions, .people, .people-actions, .agenda-header, .form-actions {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .masthead { margin-block-end: clamp(4px, .55vw, 8px); }
+    h1 { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: clamp(15px, 1.7vw, 23px); letter-spacing: -.05em; }
+    .clock-mark { display: grid; place-items: center; background: var(--accent); color: var(--on-accent); width: 34px; height: 34px; border-radius: 10px; flex: none; }
+    .clock-face { position: relative; width: 16px; height: 16px; border: 1.5px solid currentColor; border-radius: 50%; }
+    .clock-face::after { content: ""; position: absolute; left: 6px; top: 3px; width: 4px; height: 5px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; }
+    .top-actions { justify-content: flex-end; }
+    .button { min-height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 6px 11px; font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--ink); background: var(--surface); }
+    .button:hover:not(:disabled), .button[aria-pressed="true"] { background: var(--tint); }
+    .button-primary, .button-primary:hover:not(:disabled) { color: var(--on-accent); background: var(--accent); border-color: var(--accent); }
+    .icon-library { position: absolute; width: 0; height: 0; overflow: hidden; }
+    .button-icon { display: inline-grid; place-items: center; flex: none; min-width: 34px; min-height: 34px; padding: 0; }
+    .button-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+    .people { border-block: 1px solid var(--line); min-width: 0; margin-block-end: clamp(10px, 1.5vw, 20px); }
+    .people-list { display: flex; align-items: center; min-width: 0; gap: 6px; overflow-x: auto; padding: 7px 4px; scrollbar-width: thin; }
+    .person-tab { flex: none; max-width: 195px; overflow: hidden; text-overflow: ellipsis; background: transparent; border-color: transparent; }
+    .person-tab[aria-pressed="true"] { border-color: var(--line); }
+    .people-actions { flex: none; gap: 6px; }
+    .person-remove { background: transparent; }
+    .person-remove:hover:not(:disabled) { color: var(--error); }
+    main { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(265px, 32%); gap: clamp(12px, 1.7vw, 24px); }
+    .timer-panel {
+      position: relative; isolation: isolate; overflow: hidden; min-width: 0; min-height: 0;
+      border-radius: 24px; padding: clamp(12px, 2.7vmin, 30px);
+      box-shadow: var(--hero-shadow);
+      display: grid; grid-template-columns: minmax(0, 1fr); align-content: center;
+      background: var(--hero-background);
+      color: var(--hero-ink); text-align: center; container-type: inline-size;
+    }
+    .timer-panel::before {
+      content: ""; position: absolute; z-index: -1; inset: 0; pointer-events: none;
+      background: var(--hero-focus); opacity: 0; transition: opacity 600ms ease;
+    }
+    .fullscreen-toggle { position: absolute; top: 10px; right: 10px; z-index: 1; opacity: .58; background: transparent; border-color: transparent; }
+    .fullscreen-toggle:hover, .fullscreen-toggle:focus-visible { opacity: 1; }
+    html:has(.is-timer-only) { overflow: hidden; }
+    .is-timer-only .timer-panel { position: fixed; z-index: 10; inset: clamp(12px, 2vmin, 22px); height: auto; }
+    .is-timer-only .masthead, .is-timer-only .people, .is-timer-only .agenda, .is-timer-only #wake-feedback { visibility: hidden; }
+    .timer-core { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(7px, 2.4dvh, 24px); }
+    .timer-heading { display: grid; gap: 3px; }
+    .exam-title { font-size: clamp(18px, calc(3vmin + 1px), 28px); color: var(--hero-muted); font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .timer-status { font-size: clamp(28px, 6vmin, 61px); font-weight: 780; line-height: 1.12; letter-spacing: -.065em; }
+    .timer-footer { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: clamp(7px, 1.7dvh, 16px); }
+    .exam-meta {
+      display: grid; justify-items: center; gap: 3px;
+      width: 100%; color: var(--hero-muted); font-size: clamp(13px, 2.3vmin, 18px);
+    }
+    .exam-meta:has(time[hidden]) { display: none; }
+    .timer-memo {
+      max-width: min(520px, 100%); line-height: 1.4;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+    }
+    .stage, .digits, .digit-group { display: flex; justify-content: center; min-width: 0; }
+    .digits {
+      --number-width: 25cqw;
+      --number-height: 31dvh;
+      --number-size: clamp(15px, min(var(--number-width), var(--number-height)), 270px);
+      --unit-size: clamp(15px, min(7.5cqw, 9.3dvh), 74px);
+      align-items: baseline; gap: clamp(6px, 2.6cqw, 36px); white-space: nowrap;
+    }
+    .digits.has-days {
+      --number-width: calc(116cqw / var(--digit-capacity, 6));
+      --unit-size: clamp(13px, min(6cqw, 9dvh), 67px);
+      gap: clamp(4px, 2cqw, 26px);
+    }
+    .digit-group { align-items: baseline; gap: clamp(4px, 1.35cqw, 15px); }
+    .number { font-size: var(--number-size); line-height: .88; font-weight: 760; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+    .unit { font-size: var(--unit-size); font-weight: 750; line-height: 1; }
+    .unit, .remaining { color: var(--hero-detail); }
+    .day-group .number, .day-group .unit { color: var(--day-ink); }
+    .remaining { font-size: clamp(13px, 4.55cqw, 38px); font-weight: 750; }
+    .focus-button {
+      display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+      min-width: 120px; min-height: 44px; padding: 8px 15px; border-radius: 999px;
+      font-size: 14px; font-weight: 690;
+      background: var(--focus-button-bg); color: var(--focus-button-ink); border-color: var(--focus-button-line);
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .focus-button:hover:not(:disabled) {
+      background: var(--focus-button-hover); border-color: var(--focus-hover-line);
+    }
+    .focus-button[aria-pressed="true"], .focus-button[aria-pressed="true"]:hover:not(:disabled) {
+      background: var(--focus-active-bg); color: var(--focus-active-ink); border-color: var(--focus-active-line);
+    }
+    .focus-button:focus-visible { outline-color: var(--hero-detail); }
+    .focus-indicator { width: 10px; height: 10px; border-radius: 50%; background: var(--focus-dot); }
+    .focus-button[aria-pressed="true"] .focus-indicator {
+      background: var(--focus-active-dot);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-active-dot) 15%, transparent);
+    }
+    .agenda { min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+    .agenda-header { flex: none; padding: 13px 14px; border-bottom: 1px solid var(--line); }
+    .agenda-heading, .entry-actions { display: flex; align-items: center; gap: 5px; }
+    .agenda-header h2, dialog h2 { font-size: 17px; letter-spacing: -.04em; }
+    .agenda-body { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 12px; scrollbar-width: thin; }
+    .schedule-list { display: grid; gap: 7px; list-style: none; margin: 0; padding: 0; }
+    .schedule-entry { position: relative; display: flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 11px; padding-right: 8px; overflow: hidden; }
+    .schedule-entry:has(.entry-select[aria-pressed="true"]) { background: var(--tint); border-color: var(--accent); }
+    .entry-select { flex: 1; min-width: 0; width: 100%; text-align: left; background: transparent; border: 0; padding: 10px; display: grid; gap: 3px; color: var(--ink); }
+    .entry-select:focus-visible { outline-offset: -3px; }
+    .entry-select strong, .entry-select span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .entry-select time, .entry-select span, .entry-tag, .empty, .message, summary { font-size: 12px; color: var(--muted); }
+    .entry-tag { position: absolute; top: 7px; right: 8px; pointer-events: none; font-size: 10px; }
+    .is-next .entry-actions { margin-top: 14px; }
+    .entry-actions .button-icon { min-width: 30px; min-height: 32px; }
+    .task-context { margin: 0 0 9px; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    #tasks { gap: 6px; }
+    .task-entry { min-width: 0; display: grid; padding: 4px 8px; border: 1px solid var(--line); border-radius: 11px; }
+    .task-heading, .task-summary-line { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .task-heading { justify-content: flex-start; }
+    .task-heading strong { min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .task-heading .button-icon { margin-inline-start: auto; min-width: 30px; min-height: 30px; }
+    .task-controls { display: grid; grid-template-columns: minmax(44px, 1fr) auto 4ch; align-items: center; gap: 6px; }
+    .task-duration, .task-remaining { color: var(--muted); font-size: 13px; white-space: nowrap; }
+    .task-duration { flex: none; }
+    .task-editor { min-width: 0; }
+    .task-editor .schedule-form { margin: 0; }
+    .task-editor .fields { grid-template-columns: minmax(0, 1fr) 92px; }
+    .task-slider {
+      --slider-track: linear-gradient(to right, var(--accent) var(--slider-progress), var(--line) var(--slider-progress));
+      --slider-thumb-border: color-mix(in srgb, var(--accent) 45%, #fff);
+      appearance: none; margin: 0; padding: 0; height: 28px; border: 0; background: transparent; cursor: pointer;
+    }
+    .task-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 999px; background: var(--slider-track); }
+    .task-slider::-moz-range-track { height: 6px; border-radius: 999px; background: var(--slider-track); }
+    .task-slider::-webkit-slider-thumb {
+      appearance: none; box-sizing: border-box; width: 17px; height: 17px; margin-top: -5.5px;
+      border: 1px solid var(--slider-thumb-border); border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 4px #0003;
+    }
+    .task-slider::-moz-range-thumb {
+      box-sizing: border-box; width: 17px; height: 17px;
+      border: 1px solid var(--slider-thumb-border); border-radius: 50%; background: #fff;
+      box-shadow: 0 1px 4px #0003;
+    }
+    .task-controls output { text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .task-summary {
+      flex: none; display: grid; gap: 5px; padding: 11px 14px 13px; border-top: 1px solid var(--line);
+      color: var(--muted); font-size: clamp(12px, 1.85vmin, 14px);
+    }
+    .task-summary-line strong { margin-inline-start: 4px; color: var(--ink); font-size: 1.15em; font-variant-numeric: tabular-nums; }
+    .task-summary progress { appearance: none; width: 100%; height: 9px; border: 0; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--accent) 23%, transparent); color: var(--accent); }
+    .task-summary progress::-webkit-progress-bar { background: transparent; }
+    .task-summary progress::-webkit-progress-value { background: var(--accent); border-radius: 6px; }
+    .task-summary progress::-moz-progress-bar { background: var(--accent); border-radius: 6px; }
+    .empty { padding: 8px 3px; }
+    .schedule-form, dialog form { display: grid; gap: 9px; }
+    .schedule-form { padding: 10px; margin-bottom: 10px; border: 1px solid var(--line); border-radius: 11px; }
+    .field { min-width: 0; display: grid; gap: 4px; }
+    .fields { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    label { font-size: 12px; font-weight: 700; }
+    .input-example { margin-inline-start: 4px; color: var(--muted); font-weight: 400; }
+    input { background: var(--surface); color: var(--ink); width: 100%; min-width: 0; border: 1px solid var(--line); border-radius: 7px; padding: 6px; }
+    .schedule-kind { min-width: 0; margin: 0; padding: 0; border: 0; }
+    .schedule-kind legend { padding: 0; margin-bottom: 4px; font-size: 12px; font-weight: 700; }
+    .kind-options { display: flex; gap: 5px; }
+    .kind-options label { display: flex; align-items: center; gap: 6px; flex: 1; padding: 6px 8px; border: 1px solid var(--line); border-radius: 7px; cursor: pointer; }
+    .kind-options label:has(:checked) { background: var(--tint); border-color: var(--accent); }
+    .kind-options input { width: auto; margin: 0; accent-color: var(--accent); }
+    .form-actions { justify-content: flex-end; }
+    .delete-button { margin-right: auto; color: var(--error); }
+    .message:empty { display: none; }
+    .form-error { color: var(--error); }
+    .wake-feedback { position: fixed; z-index: 5; top: 72px; right: 16px; max-width: min(400px, calc(100vw - 32px)); background: var(--surface); border: 1px solid var(--line); border-radius: 9px; padding: 10px; }
+    dialog { width: min(360px, calc(100% - 28px)); color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 15px; padding: 19px; }
+    dialog::backdrop { background: #0d1915a8; }
+    .remove-description { color: var(--muted); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+    .confirm-remove, .confirm-remove:hover:not(:disabled) { color: var(--surface); background: var(--error); border-color: var(--error); }
+    .is-focusing .timer-panel::before { opacity: 1; }
+    @media (max-width: 700px) {
+      .app { height: auto; min-height: 100dvh; grid-template-rows: max-content max-content auto; }
+      .masthead, .top-actions { gap: 5px; }
+      .top-actions .button { min-height: 29px; padding: 4px 7px; font-size: 11px; }
+      .clock-mark { width: 26px; height: 26px; border-radius: 8px; }
+      main { grid-template-columns: minmax(0, 1fr); align-content: start; }
+      .timer-panel { height: clamp(320px, 49dvh, 420px); }
+      .agenda-body { max-height: 53dvh; }
+      .agenda:has(.task-summary:not([hidden])) .agenda-body { flex: none; height: clamp(150px, 34dvh, 290px); }
+    }
+    @media (max-width: 360px) {
+      .masthead h1 { gap: 5px; font-size: 13px; }
+      .top-actions .button { padding-inline: 5px; }
+    }
+    @media (max-height: 490px) and (min-width: 701px) {
+      .timer-panel { padding-block: 5px; }
+      .timer-core { gap: 6px; }
+      .timer-footer { gap: 5px; }
+      .digits { --number-height: min(17.5dvh, 100px); }
+      .focus-button { min-height: 38px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .timer-panel::before, .focus-button { transition: none; }
+    }
+  </style>
+
+</head>
+<body>
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-add" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-edit" viewBox="0 0 24 24"><path d="m15 5 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></symbol>
+    <symbol id="icon-remove" viewBox="0 0 24 24"><path d="M4 6h16M9 6V4h6v2M6 6l1 14h10l1-14M10 10v6m4-6v6"/></symbol>
+    <symbol id="icon-tasks" viewBox="0 0 24 24"><path d="m4 7 2 2 3-4m3 2h8M4 13h4m4 0h8M4 19h4m4 0h8"/></symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24"><path d="m11 6-6 6 6 6m-6-6h14"/></symbol>
+    <symbol id="icon-fullscreen" viewBox="0 0 24 24"><path d="M5 9V5h4m6 0h4v4m0 6v4h-4m-6 0H5v-4"/></symbol>
+    <symbol id="icon-restore" viewBox="0 0 24 24"><path d="M5 9h4V5m6 0v4h4m0 6h-4v4m-6 0v-4H5"/></symbol>
+  </svg>
+  <div id="app" class="app">
+    <header class="masthead">
+      <h1><span class="clock-mark" aria-hidden="true"><span class="clock-face"></span></span>벼락치기 타이머</h1>
+      <div class="top-actions">
+        <button id="awake" class="button awake-button" type="button" aria-pressed="false">화면 켜두기</button>
+        <button id="theme" class="button" type="button">다크 모드</button>
+      </div>
+    </header>
+    <p id="wake-feedback" class="message wake-feedback" role="status"></p>
+
+    <nav class="people" aria-label="친구별 일정">
+      <div id="people" class="people-list"></div>
+      <div class="people-actions">
+        <button id="rename-person" class="button button-icon" type="button" aria-label="사람 이름 수정" title="사람 이름 수정"><svg aria-hidden="true"><use href="#icon-edit"/></svg></button>
+        <button id="remove-person" class="button button-icon person-remove" type="button" aria-label="사람 삭제" title="사람 삭제"><svg aria-hidden="true"><use href="#icon-remove"/></svg></button>
+        <button id="add-person" class="button button-icon" type="button" aria-label="사람 추가" title="사람 추가"><svg aria-hidden="true"><use href="#icon-add"/></svg></button>
+      </div>
+    </nav>
+    <dialog id="person-dialog" aria-labelledby="person-title">
+      <form id="person-form">
+        <h2 id="person-title">사람 추가</h2>
+        <label for="person-name">이름</label>
+        <input id="person-name" maxlength="24" required>
+        <p id="person-error" class="message form-error" role="alert"></p>
+        <div class="form-actions">
+          <button id="person-cancel" class="button" type="button">취소</button>
+          <button id="person-save" class="button button-primary" type="submit">추가</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="remove-dialog" aria-labelledby="remove-title" aria-describedby="remove-description">
+      <form id="remove-form">
+        <h2 id="remove-title">사람 삭제</h2>
+        <p id="remove-description" class="remove-description"><strong id="remove-name"></strong> 님의 탭과 일정이 공유 목록에서 삭제돼요.</p>
+        <p id="remove-error" class="message form-error" role="alert"></p>
+        <div class="form-actions">
+          <button id="remove-cancel" class="button" type="button" autofocus>취소</button>
+          <button class="button confirm-remove" type="submit">삭제</button>
+        </div>
+      </form>
+    </dialog>
+    <main>
+      <section class="timer-panel" aria-labelledby="exam-title">
+        <button id="timer-fullscreen" class="button button-icon fullscreen-toggle" type="button" aria-label="타이머만 보기" title="타이머만 보기" aria-pressed="false"><svg aria-hidden="true"><use href="#icon-fullscreen"/></svg></button>
+        <div class="timer-core">
+          <div class="timer-heading">
+            <h2 id="exam-title" class="exam-title">일정을 추가해 주세요</h2>
+            <p id="timer-status" class="timer-status" aria-live="polite">시험까지</p>
+          </div>
+
+          <div class="stage">
+            <div id="countdown" class="digits" role="timer" aria-live="off" aria-label="일정 미설정">
+              <div id="day-group" class="digit-group day-group" aria-hidden="true" hidden><span id="day-number" class="number"></span><span class="unit">D</span></div>
+              <div class="digit-group" aria-hidden="true"><span id="left-number" class="number">–</span><span id="left-unit" class="unit">H</span></div>
+              <div class="digit-group" aria-hidden="true"><span id="right-number" class="number">–</span><span id="right-unit" class="unit">M</span></div>
+              <span id="remaining" class="remaining" aria-hidden="true" hidden>남음</span>
+            </div>
+          </div>
+
+          <div class="timer-footer">
+            <div class="exam-meta">
+              <time id="exam-target" hidden></time>
+              <p id="exam-location" class="timer-memo" hidden></p>
+            </div>
+            <button id="focus" class="button focus-button" type="button" aria-pressed="false">
+              <span class="focus-indicator" aria-hidden="true"></span><span id="focus-label">집중 하기</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="agenda" aria-labelledby="agenda-title">
+        <div class="agenda-header">
+          <div class="agenda-heading">
+            <button id="task-back" class="button button-icon" type="button" aria-label="일정으로 돌아가기" title="일정으로 돌아가기" hidden><svg aria-hidden="true"><use href="#icon-back"/></svg></button>
+            <h2 id="agenda-title">일정</h2>
+          </div>
+          <button id="add" class="button button-primary button-icon" type="button" aria-label="일정 추가" title="일정 추가" aria-expanded="false" aria-controls="settings"><svg aria-hidden="true"><use href="#icon-add"/></svg></button>
+          <button id="task-add" class="button button-primary button-icon" type="button" aria-label="태스크 추가" title="태스크 추가" aria-expanded="false" aria-controls="task-form" hidden><svg aria-hidden="true"><use href="#icon-add"/></svg></button>
+        </div>
+        <div class="agenda-body">
+          <p id="storage-feedback" class="message" role="status"></p>
+          <div id="schedule-view">
+          <form id="settings" class="schedule-form" aria-labelledby="form-title" novalidate hidden>
+            <h3 id="form-title">일정 추가</h3>
+            <fieldset class="schedule-kind">
+              <legend>일정 종류</legend>
+              <div class="kind-options">
+                <label><input id="kind-exam" type="radio" name="schedule-kind" value="exam" checked>시험</label>
+                <label><input id="kind-assignment" type="radio" name="schedule-kind" value="assignment">과제</label>
+              </div>
+            </fieldset>
+            <div class="field">
+              <label id="exam-name-label" for="exam-name">시험 이름</label>
+              <input id="exam-name" type="text" maxlength="80" required>
+            </div>
+            <div class="fields">
+              <div class="field">
+                <label for="exam-date">날짜 <span class="input-example">(ex: 20260514)</span></label>
+                <input id="exam-date" type="text" inputmode="numeric" maxlength="10" required>
+              </div>
+              <div class="field">
+                <label for="exam-time"><span id="exam-time-label">시작 시간 (한국)</span> <span class="input-example">(ex: 1900)</span></label>
+                <input id="exam-time" type="text" inputmode="numeric" maxlength="5" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="exam-room">메모 (선택)</label>
+              <input id="exam-room" type="text" maxlength="80">
+            </div>
+            <p id="form-error" class="message form-error" role="alert"></p>
+            <div class="form-actions">
+              <button id="delete" class="button button-icon delete-button" type="button" aria-label="일정 삭제" title="일정 삭제" hidden><svg aria-hidden="true"><use href="#icon-remove"/></svg></button>
+              <button id="cancel" class="button" type="button">취소</button>
+              <button class="button button-primary" type="submit">저장</button>
+            </div>
+          </form>
+          <p id="empty-schedule" class="empty">예정된 일정이 없어요.</p>
+          <ul id="upcoming" class="schedule-list" aria-label="예정된 일정"></ul>
+          </div>
+          <div id="task-view" hidden>
+            <p id="task-context" class="task-context"></p>
+            <p id="task-feedback" class="message form-error" role="status"></p>
+            <p id="empty-tasks" class="empty">등록된 태스크가 없어요.</p>
+            <ul id="tasks" class="schedule-list" aria-label="태스크 목록">
+              <li id="task-editor" class="task-editor" hidden>
+                <form id="task-form" class="schedule-form" novalidate>
+                  <div class="fields">
+                    <div class="field">
+                      <label for="task-name">태스크 이름</label>
+                      <input id="task-name" maxlength="60" required>
+                    </div>
+                    <div class="field">
+                      <label for="task-time">예상 시간</label>
+                      <input id="task-time" type="text" inputmode="numeric" maxlength="5" placeholder="예: 300" required>
+                    </div>
+                  </div>
+                  <p id="task-error" class="message form-error" role="alert"></p>
+                  <div class="form-actions">
+                    <button id="task-remove" class="button button-icon delete-button" type="button" aria-label="태스크 삭제" title="태스크 삭제" hidden><svg aria-hidden="true"><use href="#icon-remove"/></svg></button>
+                    <button id="task-cancel" class="button" type="button">취소</button>
+                    <button class="button button-primary" type="submit">저장</button>
+                  </div>
+                </form>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div id="task-summary" class="task-summary" hidden>
+          <div class="task-summary-line">
+            <span>전체 진도<strong id="overall-percent"></strong></span>
+            <span id="remaining-work"></span>
+          </div>
+          <progress id="overall-progress" max="100" value="0" aria-label="전체 진도"></progress>
+        </div>
+        <noscript>타이머를 사용하려면 자바스크립트를 켜 주세요.</noscript>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    "use strict";
+
+    const minute = 60_000;
+    const hour = 60 * minute;
+    const day = 24 * hour;
+    const scheduleKey = "exam-countdown.schedule.v1";
+    const originalKey = "exam-countdown.target.v1";
+
+    const byId = (id) => document.getElementById(id);
+    const app = byId("app");
+    const focusButton = byId("focus");
+    const focusLabel = byId("focus-label");
+    const awakeButton = byId("awake");
+    const wakeFeedback = byId("wake-feedback");
+    const timerStatus = byId("timer-status");
+    const examTitle = byId("exam-title");
+    const examTarget = byId("exam-target");
+    const examLocation = byId("exam-location");
+    const countdown = byId("countdown");
+    const leftNumber = byId("left-number");
+    const rightNumber = byId("right-number");
+    const dayGroup = byId("day-group");
+    const dayNumber = byId("day-number");
+    const leftUnit = byId("left-unit");
+    const rightUnit = byId("right-unit");
+    const addButton = byId("add");
+    const deleteButton = byId("delete");
+    const settings = byId("settings");
+    const examKind = byId("kind-exam");
+    const assignmentKind = byId("kind-assignment");
+    const nameInput = byId("exam-name");
+    const dateInput = byId("exam-date");
+    const timeInput = byId("exam-time");
+    const roomInput = byId("exam-room");
+    const formError = byId("form-error");
+    const formTitle = byId("form-title");
+    const storageFeedback = byId("storage-feedback");
+    const upcomingList = byId("upcoming");
+    const emptySchedule = byId("empty-schedule");
+
+    const examFormat = new Intl.DateTimeFormat("ko-KR", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "long", day: "numeric", weekday: "short",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+
+    let exams = [];
+    let selectedExam = null;
+
+    let editingId = null;
+    let keepAwake = false;
+    let screenLock = null;
+    let renderedUpcomingCount = -1;
+    let renderedTarget;
+    const taskView = byId("task-view");
+    const taskList = byId("tasks");
+    const taskEditor = byId("task-editor");
+    const taskForm = byId("task-form");
+    const taskFormError = byId("task-error");
+    const taskFeedback = byId("task-feedback");
+    const taskAdd = byId("task-add");
+    const taskBack = byId("task-back");
+    const taskName = byId("task-name");
+    const taskTime = byId("task-time");
+    const taskRemove = byId("task-remove");
+    let taskExamId = null;
+    let editingTaskId = null;
+    let taskFormId = null;
+    let taskRows = new Map();
+    const draftProgress = new Map();
+    const pendingProgress = new Map();
+    let savingProgress = false;
+
+    function validTimestamp(timestamp) {
+      return Number.isFinite(timestamp) && timestamp > 0 && timestamp <= 8.64e15;
+    }
+
+    function byExamTime(first, second) {
+      return first.timestamp - second.timestamp;
+    }
+
+    function loadExams() {
+      try {
+        const stored = localStorage.getItem(scheduleKey);
+        if (stored !== null) {
+          const records = JSON.parse(stored);
+          if (!Array.isArray(records)) return [];
+          return records.filter((exam) => exam && typeof exam.id === "string"
+            && typeof exam.name === "string" && typeof exam.room === "string"
+            && validTimestamp(exam.timestamp)).sort(byExamTime);
+        }
+        const previous = Number(localStorage.getItem(originalKey));
+        if (validTimestamp(previous)) {
+          return [{ id: "original-exam", name: "시험", timestamp: previous, room: "" }];
+        }
+      } catch {
+        return [];
+      }
+      return [];
+    }
+
+    const hosted = Boolean(window.google?.script?.run);
+    const localBoardKey = "exam-countdown.preview.board.v1";
+    let board = [];
+    let profileId = readPreference("exam-countdown.profile");
+    let busy = false;
+    let refreshing = false;
+    let loaded = false;
+    let mutationVersion = 0;
+    const peopleList = byId("people");
+    const addPersonButton = byId("add-person");
+    const renamePersonButton = byId("rename-person");
+    const removePersonButton = byId("remove-person");
+    const personDialog = byId("person-dialog");
+    const personName = byId("person-name");
+    const personError = byId("person-error");
+    const removeDialog = byId("remove-dialog");
+    const removeError = byId("remove-error");
+    let profileToRemove = null;
+    let profileToRename = null;
+
+    function readPreference(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+
+    function savePreference(key, value) {
+      try { localStorage.setItem(key, value); } catch {}
+    }
+
+    function setTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      byId("theme").textContent = theme === "dark" ? "라이트 모드" : "다크 모드";
+    }
+
+    setTheme(readPreference("exam-countdown.theme") ??
+      (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    byId("theme").addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      setTheme(theme);
+      savePreference("exam-countdown.theme", theme);
+    });
+
+    function makeId() {
+      return globalThis.crypto?.randomUUID?.() ?? ("exam-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2));
+    }
+
+    function localBoard(action) {
+      const localExams = loadExams();
+      const stored = JSON.parse(localStorage.getItem(localBoardKey) ?? "null");
+      let records = stored ?? (localExams.length ? [{ id: "local", name: "내 일정", exams: localExams }] : []);
+      const now = Date.now();
+      let pruned = false;
+      for (const person of records) {
+        const upcoming = person.exams.filter(exam => exam.timestamp > now);
+        if (upcoming.length !== person.exams.length) {
+          person.exams = upcoming;
+          pruned = true;
+        }
+      }
+      if (!action) {
+        if (pruned) localStorage.setItem(localBoardKey, JSON.stringify(records));
+        return records;
+      }
+      if (action.type === "profile" || action.type === "renameProfile") {
+        if (records.some(person => person.name === action.name && person.id !== action.profile)) {
+          throw new Error("이미 있는 이름이에요.");
+        }
+        if (action.type === "profile") {
+          records.push({ id: makeId(), name: action.name, exams: [] });
+        } else {
+          const person = records.find(item => item.id === action.profile);
+          if (!person) throw new Error("이름을 수정할 사람을 찾을 수 없어요.");
+          person.name = action.name;
+        }
+      } else if (action.type === "removeProfile") {
+        records = records.filter(person => person.id !== action.profile);
+      } else {
+        const person = records.find(item => item.id === action.profile);
+        if (!person) throw new Error("일정을 찾을 수 없어요.");
+        const existing = person.exams.find(exam => exam.id === action.exam.id);
+        if (action.type === "save" && action.editing && !existing) {
+          throw new Error("이미 삭제된 일정이에요.");
+        }
+        if (action.type === "delete") {
+          person.exams = person.exams.filter(exam => exam !== existing);
+        } else if (action.type === "save") {
+          person.exams = person.exams.filter(exam => exam !== existing);
+          person.exams.push({ ...existing, ...action.exam });
+        } else {
+          if (!existing) throw new Error("이미 삭제되었거나 종료된 일정이에요.");
+          const tasks = existing.tasks ?? [];
+          const task = tasks.find(item => item.id === action.task.id);
+          if (action.type === "removeTask") {
+            existing.tasks = tasks.filter(item => item !== task);
+          } else if (action.type === "taskProgress") {
+            if (!task) throw new Error("이미 삭제된 태스크예요.");
+            task.progress = action.task.progress;
+          } else if (task) {
+            Object.assign(task, action.task);
+          } else {
+            if (action.editing) throw new Error("이미 삭제된 태스크예요.");
+            existing.tasks = [...tasks, { ...action.task, progress: 0 }];
+          }
+        }
+      }
+      localStorage.setItem(localBoardKey, JSON.stringify(records));
+      return records;
+    }
+
+    async function requestBoard(action) {
+      if (!hosted) return localBoard(action);
+      return new Promise((resolve, reject) => {
+        const runner = google.script.run.withSuccessHandler(resolve).withFailureHandler(reject);
+        if (action) runner.changeBoard(action);
+        else runner.getBoard();
+      });
+    }
+
+    function setControls() {
+      addPersonButton.disabled = !loaded || busy;
+      renamePersonButton.disabled = !loaded || busy || !profileId;
+      removePersonButton.disabled = !loaded || busy || !profileId;
+      addButton.disabled = !loaded || busy || !profileId;
+      for (const button of document.querySelectorAll("#people button, #settings button, .entry-actions button, #task-view button, #task-back, #task-add, dialog button")) {
+        button.disabled = busy;
+      }
+    }
+
+    function showBoard(records, preferred = profileId) {
+      const person = records.find(item => item.id === preferred) ?? records[0];
+      const nextProfile = person?.id ?? null;
+      const changedProfile = nextProfile !== profileId;
+      const changedPeople = records.length !== board.length ||
+        records.some((item, index) => item.id !== board[index]?.id || item.name !== board[index]?.name);
+      board = records;
+      profileId = nextProfile;
+      if (profileId) savePreference("exam-countdown.profile", profileId);
+      if (changedProfile) {
+        if (taskExamId) closeTasks(false);
+        if (!settings.hidden) closeForm();
+        selectedExam = null;
+        upcomingList.closest(".agenda-body").scrollTop = 0;
+      }
+      if (changedProfile || changedPeople) {
+        peopleList.replaceChildren(...board.map(item => {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "button person-tab";
+          button.textContent = item.name;
+          button.setAttribute("aria-pressed", String(item.id === profileId));
+          button.addEventListener("click", () => {
+            showBoard(board, item.id);
+            peopleList.querySelector('[aria-pressed="true"]')?.focus();
+          });
+          return button;
+        }));
+      }
+      const nextExams = (person?.exams ?? []).slice().sort(byExamTime);
+      if (changedProfile || JSON.stringify(exams) !== JSON.stringify(nextExams)) {
+        exams = nextExams;
+        if (!exams.some(exam => exam.id === selectedExam)) selectedExam = null;
+        updateDisplay(true);
+      }
+      emptySchedule.textContent = profileId ? "예정된 일정이 없어요." : "위에서 이름을 추가한 뒤 일정을 등록해 주세요.";
+      setControls();
+    }
+
+    async function refreshBoard() {
+      if (refreshing || busy) return;
+      refreshing = true;
+      const version = mutationVersion;
+      try {
+        const records = await requestBoard();
+        if (busy || version !== mutationVersion) return;
+        loaded = true;
+        storageFeedback.textContent = "";
+        showBoard(records);
+      } catch {
+        if (!busy && version === mutationVersion) storageFeedback.textContent = "일정을 불러오지 못했어요. 잠시 후 다시 연결합니다.";
+      } finally {
+        refreshing = false;
+      }
+    }
+
+    async function mutate(action, feedback) {
+      if (busy || !loaded) return false;
+      busy = true;
+      mutationVersion += 1;
+      setControls();
+      feedback.textContent = "";
+      try {
+        const records = await requestBoard(action);
+        showBoard(records, action.type === "profile" ? records.find(item => item.name === action.name)?.id : profileId);
+        storageFeedback.textContent = "";
+        return true;
+      } catch (error) {
+        feedback.textContent = String(error?.message || "저장하지 못했어요. 다시 시도해 주세요.").replace(/^Exception: /, "");
+        return false;
+      } finally {
+        busy = false;
+        setControls();
+        void savePendingProgress();
+      }
+    }
+
+    function openPerson(person = null) {
+      profileToRename = person?.id ?? null;
+      personName.value = person?.name ?? "";
+      byId("person-title").textContent = person ? "사람 이름 수정" : "사람 추가";
+      byId("person-save").textContent = person ? "저장" : "추가";
+      personError.textContent = "";
+      personDialog.showModal();
+      personName.select();
+    }
+
+    addPersonButton.addEventListener("click", () => openPerson());
+    renamePersonButton.addEventListener("click", () => {
+      const person = board.find(item => item.id === profileId);
+      if (person) openPerson(person);
+    });
+    byId("person-cancel").addEventListener("click", () => personDialog.close());
+    for (const dialog of [personDialog, removeDialog]) {
+      dialog.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
+    }
+    byId("person-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const name = personName.value.trim();
+      if (!name) {
+        personError.textContent = "이름을 입력해 주세요.";
+        return;
+      }
+      const action = profileToRename
+        ? { type: "renameProfile", profile: profileToRename, name }
+        : { type: "profile", name };
+      if (await mutate(action, personError)) {
+        personDialog.close();
+        peopleList.querySelector('[aria-pressed="true"]')?.focus();
+      }
+    });
+
+    removePersonButton.addEventListener("click", () => {
+      const person = board.find(item => item.id === profileId);
+      if (!person) return;
+      profileToRemove = person.id;
+      byId("remove-name").textContent = person.name;
+      removeError.textContent = "";
+      removeDialog.showModal();
+    });
+    byId("remove-cancel").addEventListener("click", () => removeDialog.close());
+    byId("remove-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      if (!await mutate({ type: "removeProfile", profile: profileToRemove }, removeError)) return;
+      removeDialog.close();
+      const currentTab = peopleList.querySelector('[aria-pressed="true"]');
+      (currentTab ?? addPersonButton).focus();
+    });
+    setControls();
+
+    function writeText(element, text) {
+      if (element.textContent !== text) element.textContent = text;
+    }
+
+    function fillTime(element, timestamp) {
+      const date = new Date(timestamp);
+      element.dateTime = date.toISOString();
+      element.textContent = examFormat.format(date);
+    }
+
+    function renderTarget(exam) {
+      writeText(examTitle, exam?.name ?? "일정을 추가해 주세요");
+      examTarget.hidden = !exam;
+      examLocation.hidden = !exam?.room;
+      if (exam) {
+        fillTime(examTarget, exam.timestamp);
+      }
+      writeText(examLocation, exam?.room ?? "");
+      examLocation.title = exam?.room ?? "";
+      renderTaskSummary(exam);
+    }
+
+    function renderCountdown(exam, now) {
+      byId("remaining").hidden = !exam || exam.timestamp <= now;
+      const showDays = Boolean(exam && exam.timestamp - now >= day);
+      dayGroup.hidden = !showDays;
+      countdown.classList.toggle("has-days", showDays);
+      if (!exam) {
+        writeText(timerStatus, "시험까지");
+        writeText(leftNumber, "–");
+        writeText(rightNumber, "–");
+        writeText(leftUnit, "H");
+        writeText(rightUnit, "M");
+        countdown.setAttribute("aria-label", "일정 미설정");
+        return;
+      }
+
+      const remaining = exam.timestamp - now;
+      const minutes = Math.max(0, Math.floor(remaining / minute));
+      const hours = Math.floor(minutes / 60);
+      const days = String(Math.floor(hours / 24));
+      const hoursLabel = String(hours % 24);
+      const underOneMinute = remaining > 0 && remaining < minute;
+      const minutesLabel = underOneMinute ? "<1" : String(minutes % 60);
+      const remainingLabel = (showDays ? days + "일 " : "") + hoursLabel + "시간 " +
+        (underOneMinute ? "1분 미만" : minutesLabel + "분");
+
+      writeText(timerStatus, exam.kind === "assignment" ? "마감까지" : "시험까지");
+      if (showDays) {
+        writeText(dayNumber, days);
+        countdown.style.setProperty("--digit-capacity", Math.max(6, days.length + 4));
+      }
+      writeText(leftNumber, hoursLabel);
+      writeText(rightNumber, minutesLabel);
+      countdown.setAttribute("aria-label", (exam.kind === "assignment" ? "마감까지 " : "시험까지 ") + remainingLabel + " 남음");
+    }
+
+    function makeEntry(exam, isNext) {
+      const entry = document.createElement("li");
+      entry.className = "schedule-entry";
+      if (isNext) {
+        entry.classList.add("is-next");
+        const tag = document.createElement("span");
+        tag.className = "entry-tag";
+        tag.textContent = "다음 일정";
+        entry.append(tag);
+      }
+
+      const select = document.createElement("button");
+      select.type = "button";
+      select.className = "entry-select";
+      const name = document.createElement("strong");
+      name.textContent = exam.name;
+      const time = document.createElement("time");
+      fillTime(time, exam.timestamp);
+      const info = document.createElement("span");
+      info.append(exam.kind === "assignment" ? "과제 · " : "시험 · ", time);
+      select.append(name, info);
+      if (exam.room) {
+        const room = document.createElement("span");
+        room.textContent = exam.room;
+        select.append(room);
+      }
+      select.dataset.exam = exam.id;
+      select.addEventListener("click", () => {
+        selectedExam = exam.id;
+        updateDisplay();
+      });
+      const actions = document.createElement("div");
+      actions.className = "entry-actions";
+      const edit = iconButton("edit", exam.name + " 일정 수정", () => openForm(exam));
+      const tasks = iconButton("tasks", exam.name + " 태스크", () => openTasks(exam));
+      tasks.dataset.tasksFor = exam.id;
+      actions.append(edit, tasks);
+      entry.append(select, actions);
+      return entry;
+    }
+
+    function updateDisplay(scheduleChanged = false) {
+      const now = Date.now();
+      const nextIndex = exams.findIndex((exam) => exam.timestamp > now);
+      const upcoming = nextIndex === -1 ? [] : exams.slice(nextIndex);
+      const selected = upcoming.find(exam => exam.id === selectedExam);
+      if (!selected) selectedExam = null;
+      const shownExam = selected ?? upcoming[0];
+      const listChanged = scheduleChanged || renderedUpcomingCount !== upcoming.length;
+      if (listChanged) {
+        upcomingList.replaceChildren(...upcoming.map((exam, index) => makeEntry(exam, index === 0)));
+        emptySchedule.hidden = upcoming.length > 0;
+        renderedUpcomingCount = upcoming.length;
+        if (taskExamId) {
+          if (upcoming.some(exam => exam.id === taskExamId)) renderTasks();
+          else closeTasks(!busy);
+        }
+      }
+      if (shownExam !== renderedTarget || listChanged) {
+        renderedTarget = shownExam;
+        renderTarget(shownExam);
+        for (const button of document.querySelectorAll(".entry-select")) {
+          button.setAttribute("aria-pressed", String(button.dataset.exam === shownExam?.id));
+        }
+      }
+      renderCountdown(shownExam, now);
+    }
+
+    function iconButton(icon, label, onClick) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button button-icon";
+      button.setAttribute("aria-label", label);
+      button.title = label;
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("aria-hidden", "true");
+      const use = document.createElementNS(svg.namespaceURI, "use");
+      use.setAttribute("href", "#icon-" + icon);
+      svg.append(use);
+      button.append(svg);
+      button.addEventListener("click", onClick);
+      return button;
+    }
+
+    function formatWorkTime(minutes) {
+      const hours = Math.floor(minutes / 60);
+      const rest = minutes % 60;
+      return hours ? hours + "시간" + (rest ? " " + rest + "분" : "") : rest + "분";
+    }
+
+    function taskProgress(task) {
+      return draftProgress.get(task.id) ?? task.progress;
+    }
+
+    function renderTaskSummary(exam) {
+      const tasks = exam?.tasks ?? [];
+      byId("task-summary").hidden = !tasks.length;
+      if (!tasks.length) return;
+      let total = 0;
+      let remaining = 0;
+      for (const task of tasks) {
+        total += task.minutes;
+        remaining += task.minutes * (100 - taskProgress(task));
+      }
+      const percent = remaining ? Math.min(99, Math.round(100 - remaining / total)) : 100;
+      writeText(byId("overall-percent"), percent + "%");
+      byId("overall-progress").value = percent;
+      writeText(byId("remaining-work"), formatWorkTime(Math.ceil(remaining / 100)) + " 남음");
+    }
+
+    function openTasks(exam) {
+      if (busy) return;
+      if (!settings.hidden) closeForm();
+      taskExamId = exam.id;
+      selectedExam = exam.id;
+      byId("schedule-view").hidden = true;
+      taskView.hidden = false;
+      addButton.hidden = true;
+      taskBack.hidden = taskAdd.hidden = false;
+      byId("agenda-title").textContent = "태스크";
+      taskFeedback.textContent = "";
+      taskView.closest(".agenda-body").scrollTop = 0;
+      renderTasks();
+      updateDisplay();
+      taskBack.focus();
+    }
+
+    function closeTasks(restoreFocus = true) {
+      const previous = taskExamId;
+      taskExamId = null;
+      closeTaskForm();
+      taskRows.clear();
+      taskList.replaceChildren(taskEditor);
+      taskView.hidden = true;
+      byId("schedule-view").hidden = false;
+      addButton.hidden = false;
+      taskBack.hidden = taskAdd.hidden = true;
+      byId("agenda-title").textContent = "일정";
+      taskView.closest(".agenda-body").scrollTop = 0;
+      if (restoreFocus) {
+        const button = Array.from(upcomingList.querySelectorAll("[data-tasks-for]"))
+          .find(item => item.dataset.tasksFor === previous);
+        (button ?? addButton).focus();
+      }
+    }
+
+    function openTaskForm(task = null) {
+      if (busy) return;
+      editingTaskId = task?.id ?? null;
+      taskFormId = editingTaskId ?? makeId();
+      taskName.value = task?.name ?? "";
+      taskTime.value = task ? String(Math.floor(task.minutes / 60) * 100 + task.minutes % 60) : "";
+      taskRemove.hidden = !task;
+      taskFormError.textContent = "";
+      taskEditor.hidden = false;
+      taskAdd.setAttribute("aria-expanded", "true");
+      renderTasks();
+      taskName.focus();
+    }
+
+    function closeTaskForm() {
+      editingTaskId = taskFormId = null;
+      taskEditor.hidden = true;
+      taskAdd.setAttribute("aria-expanded", "false");
+      taskFormError.textContent = "";
+      if (taskExamId) renderTasks();
+    }
+
+    function makeTaskRow(task, profile, exam) {
+      const item = document.createElement("li");
+      item.className = "task-entry";
+      const heading = document.createElement("div");
+      heading.className = "task-heading";
+      const name = document.createElement("strong");
+      name.textContent = task.name;
+      name.title = task.name;
+      const edit = iconButton("edit", task.name + " 태스크 수정", () => {
+        const current = exams.find(item => item.id === exam)?.tasks?.find(item => item.id === task.id);
+        if (current) openTaskForm(current);
+      });
+      const duration = document.createElement("span");
+      duration.className = "task-duration";
+      duration.textContent = "예상 " + formatWorkTime(task.minutes);
+      heading.append(name, duration, edit);
+      const controls = document.createElement("div");
+      controls.className = "task-controls";
+      const slider = document.createElement("input");
+      slider.type = "range";
+      slider.min = "0";
+      slider.max = "100";
+      slider.className = "task-slider";
+      slider.setAttribute("aria-label", task.name + " 진도");
+      const label = document.createElement("output");
+      const remaining = document.createElement("p");
+      remaining.className = "task-remaining";
+      function showProgress(percent) {
+        slider.value = percent;
+        slider.style.setProperty("--slider-progress", percent + "%");
+        writeText(label, percent + "%");
+        writeText(remaining, formatWorkTime(Math.ceil(task.minutes * (100 - percent) / 100)) + " 남음");
+      }
+      slider.addEventListener("input", () => {
+        const progress = Number(slider.value);
+        draftProgress.set(task.id, progress);
+        showProgress(progress);
+        renderTaskSummary(renderedTarget);
+      });
+      slider.addEventListener("change", () => {
+        const progress = Number(slider.value);
+        draftProgress.set(task.id, progress);
+        pendingProgress.set(task.id, { type: "taskProgress", profile, exam: { id: exam }, task: { id: task.id, progress } });
+        void savePendingProgress();
+      });
+      controls.append(slider, remaining, label);
+      item.append(heading, controls);
+      return { item, showProgress, name: task.name, minutes: task.minutes };
+    }
+
+    function renderTasks() {
+      const exam = exams.find(item => item.id === taskExamId);
+      if (!exam) return;
+      const tasks = exam.tasks ?? [];
+      writeText(byId("task-context"), exam.name);
+      byId("empty-tasks").hidden = Boolean(tasks.length) || !taskEditor.hidden;
+      const rows = new Map();
+      for (const task of tasks) {
+        const old = taskRows.get(task.id);
+        const row = old?.name === task.name && old.minutes === task.minutes ? old : makeTaskRow(task, profileId, exam.id);
+        row.showProgress(taskProgress(task));
+        rows.set(task.id, row);
+      }
+      const elements = Array.from(rows, ([id, row]) => !taskEditor.hidden && id === editingTaskId ? taskEditor : row.item);
+      if (!elements.includes(taskEditor)) elements.push(taskEditor);
+      for (const item of Array.from(taskList.children)) {
+        if (!elements.includes(item)) item.remove();
+      }
+      for (const [index, item] of elements.entries()) {
+        if (taskList.children[index] !== item) taskList.insertBefore(item, taskList.children[index] ?? null);
+      }
+      taskRows = rows;
+    }
+
+    async function savePendingProgress() {
+      if (busy || savingProgress || !pendingProgress.size) return;
+      savingProgress = true;
+      try {
+        while (pendingProgress.size) {
+          const [id, action] = pendingProgress.entries().next().value;
+          pendingProgress.delete(id);
+          const feedback = taskExamId === action.exam.id ? taskFeedback : storageFeedback;
+          await mutate(action, feedback);
+          if (!pendingProgress.has(id) && draftProgress.get(id) === action.task.progress) draftProgress.delete(id);
+          renderTasks();
+          renderTaskSummary(renderedTarget);
+        }
+      } finally {
+        savingProgress = false;
+      }
+    }
+
+    taskBack.addEventListener("click", () => closeTasks());
+    taskAdd.addEventListener("click", () => openTaskForm());
+    byId("task-cancel").addEventListener("click", () => {
+      closeTaskForm();
+      taskAdd.focus();
+    });
+    taskName.addEventListener("keydown", event => {
+      if (event.key === "Enter" && !event.isComposing && event.keyCode !== 229) {
+        event.preventDefault();
+        if (taskName.value.trim()) taskTime.focus();
+      }
+    });
+    taskForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      const name = taskName.value.trim();
+      const time = taskTime.value.trim();
+      const digits = Number(time);
+      const minutes = Math.floor(digits / 100) * 60 + digits % 100;
+      if (!name || !/^\d{1,5}$/.test(time) || digits % 100 >= 60 || minutes < 1) {
+        taskFormError.textContent = "이름과 예상 시간을 확인해 주세요. 3시간은 300, 30분은 30이에요.";
+        (name ? taskTime : taskName).focus();
+        return;
+      }
+      if (await mutate({
+        type: "saveTask", profile: profileId, exam: { id: taskExamId },
+        task: { id: taskFormId, name, minutes }, editing: Boolean(editingTaskId)
+      }, taskFormError)) {
+        closeTaskForm();
+        if (taskExamId) taskAdd.focus();
+      }
+    });
+    taskRemove.addEventListener("click", async () => {
+      if (await mutate({
+        type: "removeTask", profile: profileId, exam: { id: taskExamId }, task: { id: editingTaskId }
+      }, taskFormError)) {
+        closeTaskForm();
+        if (taskExamId) taskAdd.focus();
+      }
+    });
+
+    const inputFormat = new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Seoul", year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+    });
+
+    function updateKindLabels() {
+      byId("exam-name-label").textContent = assignmentKind.checked ? "과제 이름" : "시험 이름";
+      byId("exam-time-label").textContent = assignmentKind.checked ? "마감 시간 (한국)" : "시작 시간 (한국)";
+    }
+
+    function openForm(exam = null) {
+      if (!profileId || busy) return;
+      editingId = exam?.id ?? null;
+      const fields = Object.fromEntries(inputFormat.formatToParts(exam?.timestamp ?? Date.now() + day)
+        .map(part => [part.type, part.value]));
+      dateInput.value = fields.year.padStart(4, "0") + "-" + fields.month + "-" + fields.day;
+      timeInput.value = exam ? fields.hour + ":" + fields.minute : "09:00";
+      nameInput.value = exam?.name ?? "";
+      roomInput.value = exam?.room ?? "";
+      assignmentKind.checked = exam?.kind === "assignment";
+      examKind.checked = !assignmentKind.checked;
+      updateKindLabels();
+      formTitle.textContent = exam ? "일정 수정" : "일정 추가";
+      formError.textContent = "";
+      deleteButton.hidden = !exam;
+      settings.hidden = false;
+      addButton.setAttribute("aria-expanded", "true");
+      (exam ? nameInput : examKind).focus();
+    }
+
+    function closeForm() {
+      editingId = null;
+      settings.hidden = true;
+      addButton.setAttribute("aria-expanded", "false");
+      addButton.focus();
+    }
+
+    addButton.addEventListener("click", () => openForm());
+    byId("cancel").addEventListener("click", closeForm);
+    settings.addEventListener("input", () => { formError.textContent = ""; });
+
+    for (const radio of [examKind, assignmentKind]) radio.addEventListener("change", updateKindLabels);
+    dateInput.addEventListener("input", () => {
+      dateInput.value = dateInput.value.replace(/^(\d{4})(\d{2})(\d{2})$/, "$1-$2-$3");
+    });
+    timeInput.addEventListener("input", () => {
+      timeInput.value = timeInput.value.replace(/^(\d{2})(\d{2})$/, "$1:$2");
+    });
+    for (const field of [dateInput, timeInput]) field.addEventListener("focus", () => field.select());
+
+    function validDateInput() {
+      const value = dateInput.value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return false;
+      const date = new Date(value + "T00:00:00Z");
+      return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function validateField(field) {
+      let message = "";
+      if (field === nameInput && !field.value.trim()) {
+        message = assignmentKind.checked ? "과제 이름을 입력해 주세요." : "시험 이름을 입력해 주세요.";
+      } else if (field === dateInput && !validDateInput()) {
+        message = "날짜를 확인해 주세요. 예: 20260514";
+      } else if (field === timeInput && !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(field.value)) {
+        message = "시간을 24시간 형식으로 입력해 주세요. 예: 1900";
+      }
+      if (!message) return true;
+      formError.textContent = message;
+      field.focus();
+      return false;
+    }
+
+    const scheduleFields = [nameInput, dateInput, timeInput, roomInput];
+    settings.addEventListener("keydown", event => {
+      if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) return;
+      const field = event.target;
+      const index = scheduleFields.indexOf(field);
+      if (index === -1 && field !== examKind && field !== assignmentKind) return;
+      event.preventDefault();
+      if (busy || !validateField(field)) return;
+      const next = scheduleFields[index + 1];
+      if (next) next.focus();
+      else settings.requestSubmit();
+    });
+
+    settings.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (busy || !scheduleFields.every(validateField)) return;
+      const name = nameInput.value.trim();
+      const room = roomInput.value.trim();
+      const kind = assignmentKind.checked ? "assignment" : "exam";
+      const timestamp = new Date(dateInput.value + "T" + timeInput.value + ":00+09:00").getTime();
+      if (!validTimestamp(timestamp) || timestamp <= Date.now()) {
+        formError.textContent = "현재보다 늦은 날짜와 시간을 입력해 주세요.";
+        return;
+      }
+
+      const id = editingId ?? makeId();
+      if (await mutate({ type: "save", profile: profileId, exam: { id, name, room, timestamp, kind }, editing: Boolean(editingId) }, formError)) {
+        closeForm();
+      }
+    });
+
+    deleteButton.addEventListener("click", async () => {
+      if (await mutate({ type: "delete", profile: profileId, exam: { id: editingId } }, formError)) closeForm();
+    });
+
+    focusButton.addEventListener("click", () => {
+      const active = focusButton.getAttribute("aria-pressed") !== "true";
+      focusButton.setAttribute("aria-pressed", String(active));
+      focusLabel.textContent = active ? "집중 중" : "집중 하기";
+      app.classList.toggle("is-focusing", active);
+    });
+
+    const fullscreenButton = byId("timer-fullscreen");
+
+    function setTimerOnly(active) {
+      app.classList.toggle("is-timer-only", active);
+      const label = active ? "원래 화면으로 돌아가기" : "타이머만 보기";
+      fullscreenButton.setAttribute("aria-pressed", String(active));
+      fullscreenButton.setAttribute("aria-label", label);
+      fullscreenButton.title = label;
+      fullscreenButton.querySelector("use").setAttribute("href", active ? "#icon-restore" : "#icon-fullscreen");
+    }
+
+    fullscreenButton.addEventListener("click", () => {
+      setTimerOnly(!app.classList.contains("is-timer-only"));
+      fullscreenButton.focus({ preventScroll: true });
+    });
+
+    document.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || personDialog.open || removeDialog.open) return;
+      if (app.classList.contains("is-timer-only")) fullscreenButton.click();
+      else if (app.classList.contains("is-focusing")) focusButton.click();
+    });
+
+    function updateWakeButton() {
+      const active = screenLock !== null && !screenLock.released;
+      awakeButton.setAttribute("aria-pressed", String(active));
+      awakeButton.textContent = active ? "화면 켜두기 해제" : "화면 켜두기";
+    }
+
+    async function requestScreenLock() {
+      if (!keepAwake || document.hidden || screenLock || awakeButton.disabled) return;
+
+      if (!navigator.wakeLock) {
+        keepAwake = false;
+        wakeFeedback.textContent = "이 브라우저에서는 노트북의 화면 자동 꺼짐 설정을 조절해 주세요.";
+        return;
+      }
+
+      awakeButton.disabled = true;
+      try {
+        const lock = await navigator.wakeLock.request("screen");
+        screenLock = lock;
+        lock.addEventListener("release", () => {
+          if (screenLock === lock) {
+            screenLock = null;
+            updateWakeButton();
+          }
+        });
+        if (lock.released) screenLock = null;
+        wakeFeedback.textContent = "";
+      } catch {
+        if (!document.hidden) {
+          keepAwake = false;
+          wakeFeedback.textContent = "화면을 계속 켜둘 수 없어요. 노트북의 화면 자동 꺼짐 설정을 확인해 주세요.";
+        }
+      } finally {
+        awakeButton.disabled = false;
+        updateWakeButton();
+      }
+    }
+
+    awakeButton.addEventListener("click", async () => {
+      if (screenLock && !screenLock.released) {
+        keepAwake = false;
+        await screenLock.release();
+        return;
+      }
+      keepAwake = true;
+      await requestScreenLock();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        void refreshBoard();
+        updateDisplay();
+        void requestScreenLock();
+      }
+    });
+
+    window.addEventListener("pageshow", () => updateDisplay());
+    updateDisplay(true);
+    storageFeedback.textContent = "일정을 불러오는 중…";
+    void refreshBoard();
+    window.setInterval(() => updateDisplay(), 1_000);
+    window.setInterval(() => { if (!document.hidden) void refreshBoard(); }, 20_000);
+  </script>
+</body>
+</html>

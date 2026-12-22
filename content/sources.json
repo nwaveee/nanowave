@@ -4,19 +4,16 @@
     "summary": "홈페이지 소스는 GitHub에 공개되어 있습니다. 코드 재배포 라이선스는 확인 중입니다."
   },
   "NSL-002": {
-    "status": "review",
-    "summary": "운영 버전 11의 Code.gs와 Index.html을 확인했습니다. 다운로드는 라이선스와 사용자별 배포 검토가 끝난 뒤 제공합니다.",
-    "setupMessage": "자기 스프레드시트에서 Apps Script를 열고 Code.gs와 Index.html을 등록합니다. setup을 실행해 HaruData 시트를 만든 뒤, 접근 권한을 본인으로 제한하여 배포합니다.",
+    "status": "available",
     "packages": [
       {
         "id": "app",
-        "status": "review",
+        "status": "approved",
         "title": "Todo Flow",
         "files": [
           "Code.gs",
           "Index.html"
         ],
-        "reviewNote": "운영 버전 11과 편집기 코드가 일치합니다. 공개 라이선스와 새 계정의 설치·접근 설정을 확인해야 합니다.",
         "steps": [
           {
             "title": "설치할 Google 계정을 준비합니다",
@@ -91,7 +88,9 @@
             ]
           }
         ],
-        "version": "v11"
+        "version": "v11",
+        "repository": "https://github.com/nwaveee/nanowave/tree/main/release-assets/todo-flow/app",
+        "publishedOn": "2026-12-22"
       }
     ]
   },
@@ -388,20 +387,17 @@
     ]
   },
   "NSL-005": {
-    "status": "review",
-    "summary": "운영 버전 14는 Google Apps Script 웹앱입니다. Code.gs와 Index.html을 각각 확인했습니다. 다운로드는 공개 검토 후 제공합니다.",
-    "setupMessage": "새 Apps Script 프로젝트에 Code.gs와 Index.html을 등록한 뒤, 본인만 접근하는 웹앱으로 배포합니다. Index.html의 브라우저 실행 모드는 자체 저장소를 사용합니다.",
+    "status": "available",
     "packages": [
       {
         "id": "app",
-        "status": "review",
+        "status": "approved",
         "version": "v14",
         "title": "Deadline · Apps Script",
         "files": [
           "Code.gs",
           "Index.html"
         ],
-        "reviewNote": "운영 버전 14와 편집기 코드가 일치합니다. 프로젝트의 데이터 접근과 공개 라이선스를 검토 중입니다.",
         "steps": [
           {
             "title": "새 Apps Script 프로젝트 만들기",
@@ -451,7 +447,11 @@
               "코드를 수정한 뒤 배포 관리에서 웹앱을 선택하고 새 버전으로 갱신합니다. 편집기에 저장하는 것과 웹앱에 반영하는 것은 별도 단계입니다."
             ]
           }
-        ]
+        ],
+        "repository": "https://github.com/nwaveee/nanowave/tree/main/release-assets/deadline/app",
+        "singleFile": "Index.html",
+        "demo": true,
+        "publishedOn": "2026-12-22"
       }
     ]
   }

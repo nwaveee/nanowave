@@ -278,11 +278,6 @@ main:focus { outline: none; }
 .fact-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .fact-tags > * { display: inline-block; border: 1px solid var(--line); background: #eff1e7; padding: 3px 7px; font-size: 12px; }
 .fact-tags a:hover { border-color: #87946f; text-decoration: underline; }
-.timeline { list-style: none; padding: 0; margin: 0; }
-.timeline li { padding: 0 0 13px 15px; border-left: 2px solid #c7d2ad; }
-.timeline time { display: block; color: var(--muted); font-size: 11px; }
-.timeline strong { font-size: 15px; }
-.timeline p { font-size: 14px; margin-top: 3px; }
 .related-list { list-style: none; }
 .related-list a { display: flex; align-items: center; gap: 12px; padding-block: 8px; color: #3c512c; font-weight: 700; }
 .related-list a:hover { text-decoration: underline; text-underline-offset: 3px; }
@@ -338,8 +333,7 @@ main:focus { outline: none; }
 .source-file code { font-family: inherit; }
 .copy-button { min-height: 34px; padding: 3px 7px; font-size: 11px; }
 .source-file .copy-button { position: absolute; top: 7px; right: 7px; }
-.version, .timeline-version { color: var(--muted); font-size: 12px; }
-.timeline-version { margin-right: 7px; }
+.version { color: var(--muted); font-size: 12px; }
 
 @media (max-width: 560px) {
   .detail-nav nav { gap: 0 15px; }

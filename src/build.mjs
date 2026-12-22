@@ -47,15 +47,12 @@ for (const [channel, href] of Object.entries(site.channels)) {
 }
 
 for (const project of projects) {
-  const { id, slug, status, image, updates } = project;
+  const { id, slug, status, image } = project;
   project.source = sources[id];
   requireField(typeof slug === 'string' && slugPattern.test(slug) && idPattern.test(id), `Invalid project ID or slug: ${id}`);
   requireField(Object.hasOwn(statuses, status), `Unknown status for ${id}: ${status}`);
   requireField(project.categories.length && project.categories.every(category => categories.includes(category)), `Invalid categories for ${id}`);
   requireField(status !== 'Idea' || project.categories.includes('Experiments'), `Ideas need the Experiments category: ${id}`);
-  for (const update of updates ?? []) {
-    requireField(!update.date || datePattern.test(update.date), `Invalid update date for ${id}`);
-  }
   for (const href of Object.values(project.links ?? {})) {
     requireField(!href || validLink(href, true), `Invalid project link for ${id}`);
   }
@@ -72,6 +69,7 @@ for (const project of projects) {
   }
   for (const pack of project.source?.packages ?? []) {
     requireField(!pack.repository || validLink(pack.repository), `Invalid source repository for ${id}`);
+    requireField(!pack.publishedOn || datePattern.test(pack.publishedOn), `Invalid source publication date for ${id}`);
   }
 }
 requireField(Object.keys(sources).every(id => ids.has(id)), 'Source record has an unknown project ID.');
