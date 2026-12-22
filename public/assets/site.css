@@ -120,7 +120,7 @@ main:focus { outline: none; }
 .section-link { min-height: 38px; align-items: center; white-space: nowrap; }
 
 .showcase-grid, .home-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
-.showcase-card { position: relative; min-width: 0; border: 1px solid var(--line); background: var(--surface); }
+.showcase-card { min-width: 0; border: 1px solid var(--line); background: var(--surface); }
 .showcase-link { display: flex; flex-direction: column; height: 100%; }
 .showcase-card:hover, .showcase-card:focus-within { border-color: #8e9b76; }
 .showcase-link .project-thumbnail { aspect-ratio: 1.9; border-width: 0 0 1px; }
@@ -132,8 +132,6 @@ main:focus { outline: none; }
   width: 36px; aspect-ratio: 1; border: 1px solid var(--line); border-radius: 50%; color: var(--ink);
 }
 .showcase-link:hover .showcase-arrow { border-color: #9eaa7e; background: var(--lime); }
-.showcase-card--source .showcase-copy { padding-right: 126px; }
-.showcase-code { position: absolute; right: 22px; bottom: 22px; min-height: 40px; padding: 6px 9px; gap: 6px; white-space: nowrap; }
 .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; }
 .version-label {
   display: inline-flex; padding: 2px 6px; border: 1px solid #c5cbb5; border-radius: 3px;
@@ -393,8 +391,6 @@ main:focus { outline: none; }
   .section-link { font-size: 11px; gap: 5px; }
   .showcase-grid, .home-project-grid, .archive-grid { grid-template-columns: minmax(0, 1fr); }
   .showcase-copy { padding: 14px 54px 18px 16px; }
-  .showcase-card--source .showcase-copy { padding-right: 105px; }
-  .showcase-code { right: 14px; bottom: 17px; font-size: 12px; }
   .showcase-arrow { top: 16px; right: 15px; width: 32px; }
   .project-card h3 { margin-top: 8px; }
   .project-card p { margin-bottom: 12px; }

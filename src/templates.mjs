@@ -174,17 +174,16 @@ function noteRow(note) {
 
 function showcaseCard(project) {
   const sourceAvailable = project.source?.status === 'available';
-  return `<article class="showcase-card${sourceAvailable ? ' showcase-card--source' : ''}">
+  return `<article class="showcase-card">
     <a class="showcase-link" href="${projectPath(project)}">
       ${thumbnail(project)}
       <div class="showcase-copy">
         <div class="card-meta">${versionLabel(project)}${sourceAvailable ? sourceBadge(project) : statusBadge(project.status)}</div>
         <h3>${esc(project.name)}</h3>
         <p>${esc(project.summary)}</p>
-        ${sourceAvailable ? '' : `<span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>`}
+        <span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>
       </div>
     </a>
-    ${sourceAvailable ? `<a class="button showcase-code" href="${projectPath(project)}#source" aria-label="${esc(project.name)} 코드 복사">코드 복사 ${arrow('right')}</a>` : ''}
   </article>`;
 }
 
