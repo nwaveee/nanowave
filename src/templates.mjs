@@ -173,16 +173,18 @@ function noteRow(note) {
 }
 
 function showcaseCard(project) {
-  return `<article class="showcase-card">
+  const sourceAvailable = project.source?.status === 'available';
+  return `<article class="showcase-card${sourceAvailable ? ' showcase-card--source' : ''}">
     <a class="showcase-link" href="${projectPath(project)}">
       ${thumbnail(project)}
       <div class="showcase-copy">
-        <div class="card-meta">${versionLabel(project)}${statusBadge(project.status)}</div>
+        <div class="card-meta">${versionLabel(project)}${sourceAvailable ? sourceBadge(project) : statusBadge(project.status)}</div>
         <h3>${esc(project.name)}</h3>
         <p>${esc(project.summary)}</p>
-        <span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>
+        ${sourceAvailable ? '' : `<span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>`}
       </div>
     </a>
+    ${sourceAvailable ? `<a class="button showcase-code" href="${projectPath(project)}#source" aria-label="${esc(project.name)} 코드 복사">코드 복사 ${arrow('right')}</a>` : ''}
   </article>`;
 }
 
@@ -281,14 +283,15 @@ function sourceId(pack, index) {
 
 function copyButton(pack, index) {
   const name = pack.files[index].name;
-  return `<button type="button" class="button copy-button" data-copy-source="${sourceId(pack, index)}" data-filename="${esc(name)}" aria-label="${esc(name)} 전체 코드 복사">전체 복사</button>`;
+  return `<button type="button" class="button copy-button" data-copy-source="${sourceId(pack, index)}" data-filename="${esc(name)}" aria-label="${esc(name)} 전체 코드 복사">코드 복사</button>`;
 }
 
 function setupGuide(release) {
   const guides = release?.approved ?? [];
   const message = release?.setupMessage || '등록된 설치 가이드가 없습니다.';
   return `<section class="body-section" id="setup"><h2>Setup Guide</h2>
-    ${guides.length ? guides.map(pack => `<section class="setup-package">
+    ${guides.length ? `<details class="setup-guide"><summary>설치 순서 펼치기</summary>
+      <div class="setup-guide-content">${guides.map(pack => `<section class="setup-package">
       <h3>${esc(pack.title)}</h3>
       <ol class="setup-steps">${pack.steps.map(step => `<li>
         <h4>${esc(step.title)}</h4>
@@ -298,7 +301,8 @@ function setupGuide(release) {
           return `<div><a class="mono" href="#${sourceId(pack, index)}-panel">${esc(name)}</a>${copyButton(pack, index)}</div>`;
         }).join('')}</div>` : ''}
       </li>`).join('')}</ol>
-    </section>`).join('') : `<p>${esc(message)}</p>`}
+    </section>`).join('')}</div>
+    </details>` : `<p>${esc(message)}</p>`}
   </section>`;
 }
 
@@ -315,11 +319,6 @@ function sourceCode(project, release) {
         ${pack.publishedOn ? `공개일 <time datetime="${esc(pack.publishedOn)}">${esc(pack.publishedOn)}</time> · ` : ''}
         라이선스 ${esc(pack.license?.id ?? '미지정')}
       </p>
-      <div class="source-actions">
-        <a class="button button--dark" href="${sitePath(pack.downloadPath + '.zip')}" download>전체 소스코드 다운로드 ${arrow('down')}</a>
-        ${pack.singleFile ? `<a class="button" href="${sitePath(pack.downloadPath + '.txt')}" download="${esc(pack.singleFile.split('/').at(-1))}">HTML 파일 다운로드 ${arrow('down')}</a>` : ''}
-        ${pack.repository ? outbound(pack.repository, 'GitHub 소스코드 보기', 'button') : ''}
-      </div>
       ${pack.files.map((file, index) => `<div class="source-file" id="${sourceId(pack, index)}-panel">
         <details>
           <summary class="mono">${esc(file.name)}</summary>
@@ -327,6 +326,11 @@ function sourceCode(project, release) {
         </details>
         ${copyButton(pack, index)}
       </div>`).join('')}
+      <div class="source-actions">
+        <a class="button" href="${sitePath(pack.downloadPath + '.zip')}" download>ZIP 다운로드 ${arrow('down')}</a>
+        ${pack.singleFile ? `<a class="button" href="${sitePath(pack.downloadPath + '.txt')}" download="${esc(pack.singleFile.split('/').at(-1))}">HTML 다운로드 ${arrow('down')}</a>` : ''}
+        ${pack.repository ? outbound(pack.repository, 'GitHub 소스코드 보기', 'button') : ''}
+      </div>
     </section>`).join('')}
     ${pending.length ? `<ul class="review-packages">${pending.map(pack =>
       `<li><strong>${esc(pack.title)}</strong><span>${esc(pack.reviewNote || '공개 검토 중')}</span></li>`
@@ -336,20 +340,21 @@ function sourceCode(project, release) {
 }
 
 export function projectDetail(project, notes, release) {
-  const actions = Object.entries({ launch: '웹서비스 실행', sale: '상품 페이지' })
+  const externalActions = Object.entries({ launch: '웹서비스 실행', sale: '상품 페이지' })
     .filter(([key]) => project.links?.[key])
     .map(([key, label]) => outbound(project.links[key], label, key === 'launch' ? 'button button--lime' : 'button'))
     .join('');
+  const codeAction = release?.approved.length ? `<a class="button button--lime" href="#source">코드 복사 ${arrow('down')}</a>` : '';
   const sections = [
-    ['overview','Overview'], ['preview','Preview'], ['features','Features'],
-    ['setup','Setup Guide'], ['source','Source Code']
+    ['overview','Overview'], ['source','Source Code'], ['setup','Setup Guide'],
+    ['preview','Preview'], ['features','Features']
   ];
   const related = notes.filter(note => note.projects.includes(project.id));
   return `<div class="page-hero detail-hero"><div class="wrap page-hero-inner">
     <a class="back-link" href="${sitePath('/projects/')}">${arrow('left')} 프로젝트 목록</a>
     <div class="detail-topline"><span class="mono">${project.id}</span>${statusBadge(project.status)}${versionLabel(project)}${sourceBadge(project)}${project.statusNote ? `<span class="status-note">${esc(project.statusNote)}</span>` : ''}</div>
     <h1>${esc(project.name)}</h1><p>${esc(project.summary)}</p>
-    ${actions ? `<div class="detail-actions">${actions}</div>` : ''}
+    ${codeAction || externalActions ? `<div class="detail-actions">${codeAction}${externalActions}</div>` : ''}
   </div></div>
   <div class="detail-nav">
     <nav class="wrap" aria-label="프로젝트 상세 목차">${sections.map(([id, label]) => `<a href="#${id}">${label}</a>`).join('')}</nav>
@@ -359,13 +364,13 @@ export function projectDetail(project, notes, release) {
       <section class="body-section" id="overview"><h2>Overview</h2><p>${esc(project.background)}</p>
         ${project.storage?.length ? `<dl class="storage-notes">${project.storage.map(({ label, text }) => `<div><dt>${esc(label)}</dt><dd>${esc(text)}</dd></div>`).join('')}</dl>` : ''}
       </section>
+      ${sourceCode(project, release)}
+      ${setupGuide(release)}
       ${projectPreview(project, release)}
       <section class="body-section" id="features"><h2>Features</h2>
         ${[[project.features, '주요 기능'], [project.directions, '개발 방향']].filter(([items]) => items?.length)
           .map(([items, title]) => `<h3>${title}</h3><ul class="feature-list">${items.map(item => `<li>${esc(item)}</li>`).join('')}</ul>`).join('')}
       </section>
-      ${setupGuide(release)}
-      ${sourceCode(project, release)}
       ${related.length ? `<section class="body-section"><h2>관련 개발 기록</h2><ul class="related-list">${related.map(note =>
         `<li><a href="${notePath(note)}">${esc(note.title)}${arrow('right')}</a></li>`
       ).join('')}</ul></section>` : ''}

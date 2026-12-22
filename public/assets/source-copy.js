@@ -50,7 +50,7 @@
       : `${filename}을 복사하지 못했습니다. 소스 코드에서 파일을 열어 직접 복사해 주세요.`;
     if (copied) {
       button.textContent = '복사 완료';
-      window.setTimeout(() => { button.textContent = '전체 복사'; }, 1800);
+      window.setTimeout(() => { button.textContent = '코드 복사'; }, 1800);
     } else {
       code.closest('details').open = true;
       code.closest('pre').focus();
