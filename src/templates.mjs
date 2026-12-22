@@ -112,12 +112,6 @@ function sourceBadge(project) {
   return status ? `<span class="source-badge source-badge--${status}">${sourceLabels[status]}</span>` : '';
 }
 
-function versionLabel(project) {
-  return project.deploymentVersion
-    ? `<span class="version-label mono">v${esc(project.deploymentVersion)}</span>`
-    : '';
-}
-
 function screenshot(image) {
   return `<img src="${esc(sitePath(image.src))}" alt="${esc(image.alt)}" width="${image.width}" height="${image.height}" loading="lazy">`;
 }
@@ -131,7 +125,7 @@ function thumbnail(project) {
 function projectPreview(project, release) {
   const screenshots = project.screenshots;
   const image = project.image;
-  const gallery = screenshots ? `<p class="preview-caption">${project.deploymentVersion ? `운영 v${esc(project.deploymentVersion)} 코드를 로컬에서 실행한 예시 화면입니다.` : '프로그램을 로컬에서 실행해 촬영한 예시 데이터 화면입니다.'}</p>
+  const gallery = screenshots ? `<p class="preview-caption">프로그램을 로컬에서 실행해 촬영한 예시 데이터 화면입니다.</p>
     <div class="preview-gallery">
       ${[['desktop', 'PC'], ['mobile', '모바일']].map(([device, label]) => {
         const view = screenshots[device];
@@ -313,7 +307,7 @@ function sourceCode(project, release) {
     ${!packages.length ? `<p>${esc(release?.summary || '등록된 소스코드 배포본이 없습니다.')}</p>` : ''}
     ${repository ? `<div class="source-actions">${outbound(repository, 'GitHub 소스코드 보기', 'button')}</div>` : ''}
     ${packages.map(pack => `<section class="source-package">
-      <h3>${esc(pack.title)} <span class="version mono">${esc(pack.version)}</span></h3>
+      <h3>${esc(pack.title)} <span class="version mono">파일 버전 ${esc(pack.version)}</span></h3>
       <p class="source-license">
         ${pack.publishedOn ? `공개일 <time datetime="${esc(pack.publishedOn)}">${esc(pack.publishedOn)}</time> · ` : ''}
         라이선스 ${esc(pack.license?.id ?? '미지정')}
@@ -351,7 +345,7 @@ export function projectDetail(project, notes, release) {
   const related = notes.filter(note => note.projects.includes(project.id));
   return `<div class="page-hero detail-hero"><div class="wrap page-hero-inner">
     <a class="back-link" href="${sitePath('/projects/')}">${arrow('left')} 프로젝트 목록</a>
-    <div class="detail-topline"><span class="mono">${project.id}</span>${statusBadge(project.status)}${versionLabel(project)}${sourceBadge(project)}${project.statusNote ? `<span class="status-note">${esc(project.statusNote)}</span>` : ''}</div>
+    <div class="detail-topline"><span class="mono">${project.id}</span>${statusBadge(project.status)}${sourceBadge(project)}${project.statusNote ? `<span class="status-note">${esc(project.statusNote)}</span>` : ''}</div>
     <h1>${esc(project.name)}</h1><p>${esc(project.summary)}</p>
     ${codeAction || externalActions ? `<div class="detail-actions">${codeAction}${externalActions}</div>` : ''}
   </div></div>

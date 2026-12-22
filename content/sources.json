@@ -88,7 +88,8 @@
             ]
           }
         ],
-        "version": "v11",
+        "version": "1.0",
+        "legacyDownloadVersion": "v11",
         "repository": "https://github.com/nwaveee/nanowave/tree/main/release-assets/todo-flow/app",
         "publishedOn": "2026-12-22"
       }
@@ -392,7 +393,8 @@
       {
         "id": "app",
         "status": "approved",
-        "version": "v14",
+        "version": "1.0",
+        "legacyDownloadVersion": "v14",
         "title": "Deadline · Apps Script",
         "files": [
           "Code.gs",

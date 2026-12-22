@@ -25,14 +25,13 @@
     "features": ["월간 달력에서 날짜별 일정·할 일 관리", "일정과 할 일 완료 체크 및 진행률", "카테고리 순서 변경과 삭제 시 할 일 이동", "미완료 할 일을 다음 날로 옮기기", "테마 색상과 다크 모드", "HaruData를 통한 기기 간 동기화"],
     "stack": ["Google Apps Script", "Google Sheets", "HTML", "CSS", "JavaScript"],
     "screenshots": {
-      "desktop": {"src": "/assets/projects/todo-flow/desktop.webp", "alt": "하루 정리 v11에서 예시 일정, 할 일, 완료율을 보여 주는 PC 화면", "width": 1280, "height": 850},
-      "mobile": {"src": "/assets/projects/todo-flow/mobile.webp", "alt": "하루 정리 v11의 모바일 달력과 예시 일정 및 할 일", "width": 390, "height": 1148}
+      "desktop": {"src": "/assets/projects/todo-flow/desktop.webp", "alt": "하루 정리의 예시 일정, 할 일, 완료율을 보여 주는 PC 화면", "width": 1280, "height": 850},
+      "mobile": {"src": "/assets/projects/todo-flow/mobile.webp", "alt": "하루 정리의 모바일 달력과 예시 일정 및 할 일", "width": 390, "height": 1148}
     },
     "storage": [
       {"label": "Google Sheets · HaruData", "text": "초기 설정을 실행하면 설치자의 스프레드시트에 HaruData 시트를 만듭니다. Apps Script 웹앱이 여기에 변경 사항을 기록합니다."},
       {"label": "브라우저 캐시 · 전송 대기", "text": "현재 브라우저는 최근 기록과 동기화 대기 항목을 저장합니다. 기기 간에 공유되는 기록은 연결이 돌아온 후 HaruData에 반영됩니다."}
-    ],
-    "deploymentVersion": 11
+    ]
   },
   {
     "id": "NSL-003",
@@ -75,10 +74,9 @@
     "features": ["시험과 과제 마감까지 남은 시간 표시", "프로필별 일정 목록", "일정별 준비 태스크, 예상 시간과 진행률", "집중 모드와 타이머 전체 화면", "라이트·다크 모드와 화면 켜두기", "Apps Script 웹앱과 브라우저 실행 지원"],
     "stack": ["Google Apps Script", "Script Properties", "HTML", "CSS", "JavaScript"],
     "screenshots": {
-      "desktop": {"src": "/assets/projects/deadline/desktop.webp", "alt": "벼락치기 타이머 v14의 예시 시험 카운트다운과 과제 일정", "width": 1280, "height": 850, "caption": "라이트 모드"},
-      "mobile": {"src": "/assets/projects/deadline/mobile.webp", "alt": "벼락치기 타이머 v14에서 예시 시험과 과제 일정을 보여 주는 모바일 화면", "width": 390, "height": 910, "caption": "라이트 모드"}
+      "desktop": {"src": "/assets/projects/deadline/desktop.webp", "alt": "벼락치기 타이머의 예시 시험 카운트다운과 과제 일정", "width": 1280, "height": 850, "caption": "라이트 모드"},
+      "mobile": {"src": "/assets/projects/deadline/mobile.webp", "alt": "벼락치기 타이머의 예시 시험과 과제 일정을 보여 주는 모바일 화면", "width": 390, "height": 910, "caption": "라이트 모드"}
     },
-    "deploymentVersion": 14,
     "storage": [
       {"label": "웹앱 저장 · Script Properties", "text": "Apps Script로 배포한 웹앱은 해당 프로젝트의 속성에 프로필, 일정과 태스크를 저장합니다. 설치할 때 자기 계정만 접근할 수 있도록 배포합니다."},
       {"label": "로컬 실행 · 브라우저 저장", "text": "HTML만 브라우저에서 실행하면 입력한 일정과 화면 설정을 현재 브라우저에 저장합니다. 사이트의 체험판도 이 방식으로 동작합니다."}

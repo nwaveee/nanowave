@@ -61,7 +61,6 @@ npm run dev
 | `stack` | 사용 기술 목록 |
 | `image` | `public/assets/` 아래 이미지 파일을 두고 `src`, `alt`, 실제 `width`, `height` 등록. 예: `/assets/projects/todo-flow.png` |
 | `screenshots` | `desktop`과 `mobile` 화면을 각각 `image`와 같은 형식으로 등록 |
-| `deploymentVersion` | 운영 코드와 대조한 버전 번호. 홈, 목록, 상세 페이지에 표시 |
 | `links` | `launch` 웹서비스, `github` 공개 저장소, `sale` 상품 페이지. HTTPS 주소 또는 사이트 내부 절대 경로 사용 |
 
 홈의 `featuredProjects`에는 대표 프로젝트 ID를 표시 순서대로 입력합니다. 홈과 Projects에는 `screenshots.desktop`이 표시되고, 상세의 Preview에는 PC와 모바일 화면이 모두 표시됩니다. 예시 데이터로 화면을 촬영하고 계정, 학생 및 조직 내부 정보가 화면과 파일 메타데이터에 없는지 확인합니다. `public/`에 두는 파일은 배포 시 접근할 수 있습니다.
@@ -76,6 +75,8 @@ npm run dev
 2. 패키지에 `status: "approved"`, `version`, 공개일 `publishedOn`(`YYYY-MM-DD`)을 등록하고 프로젝트의 소스 상태를 `available`로 바꿉니다. 별도로 승인된 라이선스가 있으면 `license.id`와 `license.file`을 등록하고, 라이선스 파일을 배포 파일 목록에도 포함합니다. 라이선스 정보가 없으면 상세 페이지에 미지정으로 표시합니다. Feedback Studio처럼 여러 패키지가 있는 경우 각각 승인할 수 있습니다.
 3. `steps`에 제목, 설명 문단, 해당 단계에서 복사할 파일명을 넣습니다. 승인된 공개 저장소가 있으면 패키지에 `repository`를 추가합니다. `singleFile`을 지정하면 해당 파일을 단독 다운로드할 수 있습니다.
 4. `npm run build`를 실행합니다. 승인된 배포본에는 표준 `zip` 명령이 필요합니다. 파일별 코드 열람과 복사, ZIP 다운로드는 같은 파일 목록을 사용합니다. 텍스트 줄바꿈은 빌드에서 LF로 통일합니다.
+
+패키지의 `version`은 NanoServiceLab에서 공개하는 파일 버전입니다. 처음에는 `"1.0"`으로 시작하고, 파일을 새로 공개할 때 해당 패키지의 버전과 공개일을 함께 갱신합니다. 예를 들어 첫 파일 업데이트는 `"1.1"`입니다. 버전은 상세 페이지의 Source Code와 ZIP 파일명에 사용합니다. `legacyDownloadVersion`은 이름만 바뀐 첫 공개본의 이전 다운로드 주소를 유지합니다. 해당 패키지의 파일을 처음 갱신할 때 이 필드를 제거합니다.
 
 검토 중인 패키지에는 공개 상태와 안내 문구만 표시됩니다. Deadline의 비공개 데모는 아래처럼 검토 빌드에 연결합니다. 공개 배포본에서 데모를 열려면 승인된 Deadline 패키지에 `singleFile`과 `demo: true`를 설정합니다.
 

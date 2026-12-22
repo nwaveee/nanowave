@@ -133,10 +133,6 @@ main:focus { outline: none; }
 }
 .showcase-link:hover .showcase-arrow { border-color: #9eaa7e; background: var(--lime); }
 .card-meta { display: flex; align-items: center; flex-wrap: wrap; gap: 13px; }
-.version-label {
-  display: inline-flex; padding: 2px 6px; border: 1px solid #c5cbb5; border-radius: 3px;
-  background: #eef0e5; color: #485339; font: 600 10px/1.55 var(--mono); white-space: nowrap;
-}
 .project-id { color: #515749; font-size: 11px; font-weight: 600; letter-spacing: .055em; }
 .status {
   display: inline-flex; align-items: center; width: fit-content; flex-shrink: 0; gap: 6px;
@@ -178,7 +174,6 @@ main:focus { outline: none; }
 }
 .source-badge--repository, .source-badge--available { color: #37552f; background: #e3ead6; }
 .project-card-link > .source-badge { margin-top: 10px; }
-.detail-topline .version-label { border-color: #687652; color: var(--lime); background: #343d2c; }
 .detail-topline .source-badge { border-color: #647054; color: #e2e8d4; background: #343a2e; }
 
 .home-project-grid { margin-top: 15px; }

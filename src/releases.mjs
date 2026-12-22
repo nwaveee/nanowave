@@ -1,5 +1,5 @@
 import { execFile } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,6 +48,8 @@ export async function loadReleases(projects, root, review) {
       }
       if (source.status !== 'available' || pack.status !== 'approved') continue;
       verify(safeSegment.test(pack.version ?? '') && pack.files.length > 0 && pack.steps?.length > 0, `${context} / version or setup`);
+      const legacyVersion = pack.legacyDownloadVersion;
+      verify(legacyVersion == null || (/^v\d+$/.test(legacyVersion) && legacyVersion !== pack.version), `${context} / legacy download version`);
       if (pack.license != null) {
         verify(typeof pack.license.id === 'string' && pack.license.id.trim()
           && pack.files.includes(pack.license.file), `${context} / license`);
@@ -66,8 +68,10 @@ export async function loadReleases(projects, root, review) {
         verify(!text.includes('\0'), `${context} / text file type`);
         files.push({ name, text });
       }
-      const downloadPath = `/downloads/${project.slug}/${pack.id}-${pack.version}`;
-      approved.push({ ...pack, files, downloadPath });
+      const downloadBase = `/downloads/${project.slug}/${pack.id}`;
+      const downloadPath = `${downloadBase}-${pack.version}`;
+      const legacyDownloadPath = legacyVersion ? `${downloadBase}-${legacyVersion}` : null;
+      approved.push({ ...pack, files, downloadPath, legacyDownloadPath });
     }
     verify(source.status !== 'available' || approved.length > 0, `${project.id} / approved source package`);
     let demo = null;
@@ -100,6 +104,14 @@ export async function writeReleases(releases, dist) {
         if (pack.singleFile) {
           const file = pack.files.find(item => item.name === pack.singleFile);
           await writeFile(new URL(`.${pack.downloadPath}.txt`, dist), file.text);
+        }
+        if (pack.legacyDownloadPath) {
+          for (const extension of pack.singleFile ? ['zip', 'txt'] : ['zip']) {
+            await copyFile(
+              new URL(`.${pack.downloadPath}.${extension}`, dist),
+              new URL(`.${pack.legacyDownloadPath}.${extension}`, dist)
+            );
+          }
         }
       } finally {
         await rm(stage, { recursive: true, force: true });
