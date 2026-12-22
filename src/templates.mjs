@@ -154,7 +154,7 @@ function projectCard(project, archived = false) {
     : ''}>
     <a class="project-card-link" href="${projectPath(project)}">
       ${thumbnail(project)}
-      <div class="card-meta"><span class="mono project-id">${project.id}</span>${statusBadge(project.status)}${versionLabel(project)}</div>
+      <div class="card-meta"><span class="mono project-id">${project.id}</span>${statusBadge(project.status)}</div>
       <h3>${esc(project.name)}</h3>
       <p>${esc(project.summary)}</p>
       <div class="card-bottom"><span class="mono">${esc(project.categories.filter(category => category !== 'Experiments').join(' / ') || 'Experiments')}</span>${arrow('diagonal')}</div>
@@ -178,7 +178,7 @@ function showcaseCard(project) {
     <a class="showcase-link" href="${projectPath(project)}">
       ${thumbnail(project)}
       <div class="showcase-copy">
-        <div class="card-meta">${versionLabel(project)}${sourceAvailable ? sourceBadge(project) : statusBadge(project.status)}</div>
+        <div class="card-meta">${sourceAvailable ? sourceBadge(project) : statusBadge(project.status)}</div>
         <h3>${esc(project.name)}</h3>
         <p>${esc(project.summary)}</p>
         <span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>
