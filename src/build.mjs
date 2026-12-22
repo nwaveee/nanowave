@@ -4,16 +4,18 @@ import {
   notFound, projectDetail, statuses
 } from './templates.mjs';
 import { siteUrl } from './site-url.mjs';
+import { loadReleases, writeReleases } from './releases.mjs';
 
 const root = new URL('../', import.meta.url);
 const dist = new URL('dist/', root);
 const load = async file => JSON.parse(await readFile(new URL(`content/${file}.json`, root), 'utf8'));
-const [site, projects, notes] = await Promise.all(['site', 'projects', 'notes'].map(load));
+const [site, projects, notes, sources] = await Promise.all(['site', 'projects', 'notes', 'sources'].map(load));
 
 const slugPattern = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const idPattern = /^NSL-\d{3,}$/;
-const noindex = !siteUrl || process.env.NSL_NOINDEX === '1';
+const review = process.env.NSL_REVIEW === '1';
+const noindex = review || !siteUrl || process.env.NSL_NOINDEX === '1';
 
 function requireField(condition, message) {
   if (!condition) throw new Error(message);
@@ -22,10 +24,15 @@ function requireField(condition, message) {
 function validLink(href, local = false) {
   if (typeof href !== 'string') return false;
   if (local && /^\/(?!\/)[a-zA-Z0-9/_%.~?=&-]*$/.test(href)) return true;
-  return URL.canParse(href) && new URL(href).protocol === 'https:';
+  if (!URL.canParse(href)) return false;
+  const url = new URL(href);
+  const hostedScript = url.hostname === 'script.googleusercontent.com'
+    || (url.hostname === 'script.google.com' && /\/macros\/(?:[^/]+\/)*s(?:\/|$)/.test(url.pathname));
+  return url.protocol === 'https:' && !hostedScript;
 }
 
 const ids = new Set(projects.map(project => project.id));
+requireField(!review || !siteUrl, 'The private review build cannot use a public SITE_URL.');
 requireField(ids.size === projects.length, 'Duplicate project ID.');
 requireField(new Set(projects.map(project => project.slug)).size === projects.length, 'Duplicate project slug.');
 requireField(new Set(notes.map(note => note.slug)).size === notes.length, 'Duplicate note slug.');
@@ -39,6 +46,7 @@ for (const [channel, href] of Object.entries(site.channels)) {
 
 for (const project of projects) {
   const { id, slug, status, image, updates } = project;
+  project.source = sources[id];
   requireField(typeof slug === 'string' && slugPattern.test(slug) && idPattern.test(id), `Invalid project ID or slug: ${id}`);
   requireField(Object.hasOwn(statuses, status), `Unknown status for ${id}: ${status}`);
   requireField(project.categories.length && project.categories.every(category => categories.includes(category)), `Invalid categories for ${id}`);
@@ -49,16 +57,22 @@ for (const project of projects) {
   for (const href of Object.values(project.links ?? {})) {
     requireField(!href || validLink(href, true), `Invalid project link for ${id}`);
   }
-  if (image) {
+  const screenshots = Object.values(project.screenshots ?? {});
+  requireField(!screenshots.length || (project.screenshots.desktop && project.screenshots.mobile && screenshots.length === 2), `Missing PC or mobile preview for ${id}`);
+  for (const asset of [image, ...screenshots].filter(Boolean)) {
     requireField(
-      /^\/assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(image.src)
-        && image.alt && Number.isInteger(image.width) && image.width > 0
-        && Number.isInteger(image.height) && image.height > 0,
+      /^\/assets\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_-]+\.[a-zA-Z0-9]+$/.test(asset.src)
+        && asset.alt && Number.isInteger(asset.width) && asset.width > 0
+        && Number.isInteger(asset.height) && asset.height > 0,
       `Invalid image for ${id}`
     );
-    await access(new URL(`public${image.src}`, root));
+    await access(new URL(`public${asset.src}`, root));
+  }
+  for (const pack of project.source?.packages ?? []) {
+    requireField(!pack.repository || validLink(pack.repository), `Invalid source repository for ${id}`);
   }
 }
+requireField(Object.keys(sources).every(id => ids.has(id)), 'Source record has an unknown project ID.');
 for (const note of notes) {
   requireField(typeof note.slug === 'string' && slugPattern.test(note.slug), `Invalid note slug: ${note.slug}`);
   requireField(!note.date || datePattern.test(note.date), `Invalid date for ${note.slug}`);
@@ -66,6 +80,7 @@ for (const note of notes) {
 }
 
 notes.sort((first, second) => (second.date ?? '').localeCompare(first.date ?? ''));
+const releases = await loadReleases(projects, root, review);
 
 const pages = [
   { path: '/', body: home(site, projects, notes) },
@@ -74,7 +89,9 @@ const pages = [
   { path: '/about/', title: 'About', description: '독립 디지털 연구소 나노서비스랩의 목적과 운영 방향을 소개합니다.', tab: 'About', body: about(site) },
   ...projects.map(project => ({
     path: `/projects/${project.slug}/`, title: project.name, description: project.summary, tab: 'Projects',
-    image: project.image, body: projectDetail(project, notes)
+    image: project.screenshots?.desktop ?? project.image,
+    sourceCopy: Boolean(releases.get(project.id)?.approved.length),
+    body: projectDetail(project, notes, releases.get(project.id))
   })),
   ...notes.map(note => ({
     path: `/lab-notes/${note.slug}/`, title: note.title, description: note.summary, tab: 'Lab Notes',
@@ -84,6 +101,7 @@ const pages = [
 
 await rm(dist, { recursive: true, force: true });
 await cp(new URL('public/', root), dist, { recursive: true });
+await writeReleases(releases, dist);
 
 await Promise.all(pages.map(async page => {
   const directory = new URL(`.${page.path}`, dist);

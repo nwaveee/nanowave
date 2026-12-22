@@ -31,6 +31,7 @@ npm run dev
 | --- | --- |
 | [content/site.json](content/site.json) | 브랜드, 소개, 홈 대표 프로젝트, 홈에 표시할 프로젝트, 소셜 채널 |
 | [content/projects.json](content/projects.json) | 프로젝트 데이터 |
+| [content/sources.json](content/sources.json) | 소스 공개 상태와 패키지별 설치 절차 |
 | [content/notes.json](content/notes.json) | Lab Notes 글 |
 | [public/assets/site.css](public/assets/site.css) | 색상, 서체, 여백, 레이아웃 |
 | [src/templates.mjs](src/templates.mjs) | 사이트의 공통 레이아웃과 페이지 템플릿 |
@@ -60,9 +61,28 @@ npm run dev
 | `stack` | 사용 기술 목록 |
 | `updates` | 최신순으로 `title`과 선택 항목 `description`, `date`를 등록. 날짜 형식은 `YYYY-MM-DD` |
 | `image` | `public/assets/` 아래 이미지 파일을 두고 `src`, `alt`, 실제 `width`, `height` 등록. 예: `/assets/projects/todo-flow.png` |
-| `links` | `launch` 웹서비스, `github` 저장소, `download` 다운로드, `sale` 상품 페이지. HTTPS 주소 또는 사이트 내부 절대 경로 사용 |
+| `screenshots` | `desktop`과 `mobile` 화면을 각각 `image`와 같은 형식으로 등록 |
+| `links` | `launch` 웹서비스, `github` 공개 저장소, `sale` 상품 페이지. HTTPS 주소 또는 사이트 내부 절대 경로 사용 |
 
-등록된 이미지와 링크만 화면에 표시합니다. 대표 프로젝트 Todo Flow에는 초기 자료를 바탕으로 만든 기능 구성도가 있으며 `image`를 등록하면 해당 이미지가 우선 표시됩니다. 공개용 이미지에는 계정, 학생, 조직 내부 정보가 제거된 파일을 사용합니다. `public/`에 두는 파일은 배포 시 접근할 수 있습니다.
+홈과 Projects에는 `screenshots.desktop`이 표시되고, 상세의 Preview에는 두 화면이 표시됩니다. 공개용 이미지는 예시 데이터를 사용해 촬영하고 계정, 학생 및 조직 내부 정보가 화면과 파일 메타데이터에 없는지 확인합니다. `public/`에 두는 파일은 배포 시 접근할 수 있습니다.
+
+### 소스코드 및 설치 가이드
+
+`sources.json`의 키는 프로젝트 ID입니다. 개발 상태는 `projects.json`에서 관리합니다. 소스 상태 `review`는 공개 검토, `repository`는 등록된 공개 GitHub 저장소, `available`은 승인된 배포본을 뜻합니다.
+
+공개 승인 후 다음과 같이 배포본을 등록합니다.
+
+1. `release-assets/<프로젝트 slug>/<패키지 id>/`에 선별한 파일만 두고 `files`에 상대 경로를 명시합니다. 이 디렉터리는 기본적으로 Git에서 제외되므로, 승인된 개별 파일만 명시적으로 추가합니다. 검토용 원본과 운영 설정은 저장소 밖에 둡니다.
+2. 패키지에 `status: "approved"`, `version`, 승인된 `license.id`와 `license.file`을 등록합니다. 라이선스 파일은 배포 파일 목록에도 포함합니다. 프로젝트의 소스 상태를 `available`로 바꿉니다. Feedback Studio처럼 여러 패키지가 있는 경우 각각 승인할 수 있습니다.
+3. `steps`에 제목, 설명 문단, 해당 단계에서 복사할 파일명을 넣습니다. 승인된 공개 저장소가 있으면 패키지에 `repository`를 추가합니다. `singleFile`을 지정하면 해당 파일을 단독 다운로드할 수 있습니다.
+4. `npm run build`를 실행합니다. 승인된 배포본에는 표준 `zip` 명령이 필요합니다. 파일별 코드 열람과 복사, ZIP 다운로드는 같은 파일 목록을 사용합니다. 텍스트 줄바꿈은 빌드에서 LF로 통일합니다.
+
+검토 중인 패키지에는 공개 상태와 안내 문구만 표시됩니다. Deadline의 비공개 데모는 아래처럼 검토 빌드에 연결합니다. 공개 배포본에서 데모를 열려면 승인된 Deadline 패키지에 `singleFile`과 `demo: true`를 설정합니다.
+
+```sh
+NSL_REVIEW=1 NSL_DEADLINE_DEMO=/absolute/path/to/index.html npm run build
+npm run start
+```
 
 ### Lab Notes 추가
 
@@ -100,7 +120,8 @@ API 키를 사용할 일이 생기면 호스팅의 빌드 환경 변수로 관�
 ## 구현 범위
 
 - **구현** — 정적 페이지 14개와 404, 프로젝트 8개, Lab Notes 2개, 조합 필터, 선택 링크 및 이미지, 반응형 레이아웃, SEO 및 Open Graph.
-- **자료 확보 후 추가** — 실제 프로젝트 화면, 웹앱 실행 및 저장소 주소, 다운로드 파일, 상품 페이지와 Instagram 주소.
+- **소스 아카이브** — Todo Flow, Inventory Flow, Feedback Studio, Deadline의 예시 데이터 화면과 소스 공개 상태를 표시합니다. 승인된 패키지에 설치 가이드, 코드 열람·복사와 다운로드가 표시됩니다.
+- **공개 검토** — 라이선스와 Apps Script 배포·권한을 검증한 뒤 프로젝트별 배포본을 승인합니다.
 - **향후 확장** — 빌드 단계에서 Notion API 또는 GitHub 릴리스 데이터를 연동하고, 공개할 프로젝트부터 실행·다운로드 링크를 등록합니다. 이후 피드백, 방문 통계 및 유료 기능을 필요에 따라 추가할 수 있습니다.
 
 Space Grotesk는 SIL Open Font License로 배포됩니다. [라이선스](public/assets/fonts/OFL-Space-Grotesk.txt)
