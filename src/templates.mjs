@@ -412,7 +412,7 @@ export function about(site) {
     <section class="body-section">
       <h2>만든 도구와 과정을 기록합니다</h2>
       <p>Projects에는 실제로 쓰는 도구와 프로토타입, 앞으로 실험할 아이디어를 정리합니다. Lab Notes에는 기술 조사, 시행착오, 사용하면서 발견한 점을 남깁니다. 추후 일부 결과물은 상품으로 공개할 수 있습니다.</p>
-      <p>직접 설치해 사용할 수 있도록 공개한 도구의 소스코드와 설치 방법을 정리합니다. Google 등 외부 서비스의 기능과 사용 한도는 각 제공자의 정책을 따릅니다. 현재 외주, 주문 제작, 유료 기술지원은 제공하지 않습니다.</p>
+      <p>직접 설치해 사용할 수 있도록 공개한 도구의 소스코드와 설치 방법을 정리합니다. Google 등 외부 서비스의 기능과 사용 한도는 각 제공자의 정책을 따릅니다.</p>
     </section>
     <div class="about-actions">
       <a class="button button--dark" href="${sitePath('/projects/')}">프로젝트 ${arrow('right')}</a>
