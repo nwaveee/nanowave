@@ -183,7 +183,6 @@ function heroShowcase(projects) {
       <span class="window-title"><strong>${esc(project.name)}</strong>${versionLabel(project)}</span>
       ${screenshot(project.screenshots.desktop, true)}
     </a>`).join('')}
-    <span class="stage-caption mono">예시 데이터 화면</span>
   </div>`;
 }
 

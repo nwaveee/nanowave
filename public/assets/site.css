@@ -127,7 +127,6 @@ main:focus { outline: none; }
 .hero-window img { width: 100%; aspect-ratio: 1.9; object-fit: cover; object-position: center top; }
 .hero-window--secondary { position: absolute; width: 45%; right: 0; bottom: 31px; }
 .hero-window--secondary img { aspect-ratio: 1.75; }
-.stage-caption { position: absolute; right: 0; bottom: 0; color: #b7c0aa; font-size: 10px; }
 .hero-window .version-label, .detail-topline .version-label { border-color: #687652; color: var(--lime); background: #343d2c; }
 
 .signal { min-width: 0; align-self: center; }
