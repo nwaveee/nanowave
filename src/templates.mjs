@@ -125,7 +125,7 @@ function screenshot(image) {
 function thumbnail(project) {
   const image = project.screenshots?.desktop ?? project.image;
   if (!image) return '';
-  return `<figure class="project-thumbnail">${screenshot(image)}${project.screenshots ? '<figcaption>예시 데이터</figcaption>' : ''}</figure>`;
+  return `<figure class="project-thumbnail">${screenshot(image)}</figure>`;
 }
 
 function projectPreview(project, release) {
