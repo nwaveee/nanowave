@@ -25,8 +25,7 @@ function deadlineDemo(html, review) {
     path: '/demos/deadline/',
     review,
     html: html.replace(/<head>/i, `<head>\n<meta http-equiv="Content-Security-Policy" content="${policy}">${robots}`)
-      .replaceAll('exam-countdown.schedule.v1', 'nsl-deadline-demo.schedule.v1')
-      .replaceAll('exam-countdown.target.v1', 'nsl-deadline-demo.target.v1')
+      .replaceAll('exam-countdown.', 'nsl-deadline-demo.')
   };
 }
 

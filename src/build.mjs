@@ -36,7 +36,9 @@ requireField(!review || !siteUrl, 'The private review build cannot use a public 
 requireField(ids.size === projects.length, 'Duplicate project ID.');
 requireField(new Set(projects.map(project => project.slug)).size === projects.length, 'Duplicate project slug.');
 requireField(new Set(notes.map(note => note.slug)).size === notes.length, 'Duplicate note slug.');
-for (const id of [site.featuredProject, ...site.homeProjects]) {
+site.featuredProjects ??= [site.featuredProject];
+requireField(Array.isArray(site.featuredProjects) && site.featuredProjects.length > 0, 'At least one featured project is required.');
+for (const id of [...site.featuredProjects, ...site.homeProjects]) {
   requireField(ids.has(id), `Unknown home project: ${id}`);
 }
 

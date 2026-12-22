@@ -62,9 +62,10 @@ npm run dev
 | `updates` | 최신순으로 `title`과 선택 항목 `description`, `date`를 등록. 날짜 형식은 `YYYY-MM-DD` |
 | `image` | `public/assets/` 아래 이미지 파일을 두고 `src`, `alt`, 실제 `width`, `height` 등록. 예: `/assets/projects/todo-flow.png` |
 | `screenshots` | `desktop`과 `mobile` 화면을 각각 `image`와 같은 형식으로 등록 |
+| `deploymentVersion` | 운영 코드와 대조한 버전 번호. 홈, 목록, 상세 페이지에 표시 |
 | `links` | `launch` 웹서비스, `github` 공개 저장소, `sale` 상품 페이지. HTTPS 주소 또는 사이트 내부 절대 경로 사용 |
 
-홈과 Projects에는 `screenshots.desktop`이 표시되고, 상세의 Preview에는 두 화면이 표시됩니다. 공개용 이미지는 예시 데이터를 사용해 촬영하고 계정, 학생 및 조직 내부 정보가 화면과 파일 메타데이터에 없는지 확인합니다. `public/`에 두는 파일은 배포 시 접근할 수 있습니다.
+홈의 `featuredProjects`에는 대표 프로젝트 ID를 표시 순서대로 입력합니다. 홈과 Projects에는 `screenshots.desktop`이 표시되고, 상세의 Preview에는 PC와 모바일 화면이 모두 표시됩니다. 예시 데이터로 화면을 촬영하고 계정, 학생 및 조직 내부 정보가 화면과 파일 메타데이터에 없는지 확인합니다. `public/`에 두는 파일은 배포 시 접근할 수 있습니다.
 
 ### 소스코드 및 설치 가이드
 

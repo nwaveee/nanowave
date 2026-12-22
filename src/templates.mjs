@@ -114,6 +114,12 @@ function sourceBadge(project) {
   return status ? `<span class="source-badge source-badge--${status}">${sourceLabels[status]}</span>` : '';
 }
 
+function versionLabel(project) {
+  return project.deploymentVersion
+    ? `<span class="version-label mono">v${esc(project.deploymentVersion)}</span>`
+    : '';
+}
+
 function screenshot(image, priority = false) {
   return `<img src="${esc(sitePath(image.src))}" alt="${esc(image.alt)}" width="${image.width}" height="${image.height}"${priority ? '' : ' loading="lazy"'}>`;
 }
@@ -127,7 +133,7 @@ function thumbnail(project, priority = false) {
 function projectPreview(project, release) {
   const screenshots = project.screenshots;
   const image = project.image;
-  const gallery = screenshots ? `<p class="preview-caption">첨부된 프로그램을 로컬에서 실행해 촬영한 예시 데이터 화면입니다.</p>
+  const gallery = screenshots ? `<p class="preview-caption">${project.deploymentVersion ? `운영 v${esc(project.deploymentVersion)} 코드를 로컬에서 실행한 예시 화면입니다.` : '프로그램을 로컬에서 실행해 촬영한 예시 데이터 화면입니다.'}</p>
     <div class="preview-gallery">
       ${[['desktop', 'PC'], ['mobile', '모바일']].map(([device, label]) => {
         const view = screenshots[device];
@@ -150,7 +156,7 @@ function projectCard(project, archived = false) {
     : ''}>
     <a class="project-card-link" href="${projectPath(project)}">
       ${thumbnail(project)}
-      <div class="card-meta"><span class="mono project-id">${project.id}</span>${statusBadge(project.status)}</div>
+      <div class="card-meta"><span class="mono project-id">${project.id}</span>${statusBadge(project.status)}${versionLabel(project)}</div>
       <h3>${esc(project.name)}</h3>
       <p>${esc(project.summary)}</p>
       <div class="card-bottom"><span class="mono">${esc(project.categories.filter(category => category !== 'Experiments').join(' / ') || 'Experiments')}</span>${arrow('diagonal')}</div>
@@ -168,35 +174,53 @@ function noteRow(note) {
   </a></li>`;
 }
 
+function heroShowcase(projects) {
+  const previews = projects.filter(project => project.screenshots?.desktop).slice(0, 2);
+  if (!previews.length) return wave();
+  return `<div class="hero-stage">
+    <div class="hero-signal" aria-hidden="true"></div>
+    ${previews.map((project, index) => `<a class="hero-window${index ? ' hero-window--secondary' : ''}" href="${projectPath(project)}">
+      <span class="window-title"><strong>${esc(project.name)}</strong>${versionLabel(project)}</span>
+      ${screenshot(project.screenshots.desktop, true)}
+    </a>`).join('')}
+    <span class="stage-caption mono">예시 데이터 화면</span>
+  </div>`;
+}
+
+function showcaseCard(project) {
+  return `<article class="showcase-card">
+    <a class="showcase-link" href="${projectPath(project)}">
+      ${thumbnail(project)}
+      <div class="showcase-copy">
+        <div class="card-meta">${versionLabel(project)}${statusBadge(project.status)}</div>
+        <h3>${esc(project.name)}</h3>
+        <p>${esc(project.summary)}</p>
+        <span class="showcase-arrow" aria-hidden="true">${arrow('diagonal')}</span>
+      </div>
+    </a>
+  </article>`;
+}
+
 export function home(site, projects, notes) {
-  const featured = projects.find(project => project.id === site.featuredProject);
+  const featured = site.featuredProjects.map(id => projects.find(project => project.id === id));
   const selected = site.homeProjects.map(id => projects.find(project => project.id === id));
-  const media = thumbnail(featured, true);
   return `<section class="hero" aria-labelledby="home-title">
     <div class="wrap hero-inner">
       <div class="hero-copy">
         <p class="eyebrow mono"><span></span>${esc(site.type)}</p>
         <h1 id="home-title">${esc(site.tagline[0])}<br><em>${esc(site.tagline[1])}</em></h1>
-        <p class="hero-intro">일상에서 발견한 작은 불편을 해결합니다.<br>직접 만든 도구와 공개할 소스코드, 설치 방법을 정리합니다.</p>
+        <p class="hero-intro">하루의 일을 정리하고, 마감까지 남은 시간을 확인하세요. 직접 만들어 쓰는 도구와 개발 기록을 모았습니다.</p>
         <div class="hero-actions">
           <a class="button button--lime" href="${sitePath('/projects/')}">프로젝트 둘러보기 ${arrow('right')}</a>
           <a class="hero-notes" href="${sitePath('/lab-notes/')}">Lab Notes ${arrow('diagonal')}</a>
         </div>
       </div>
-      ${wave()}
+      ${heroShowcase(featured)}
     </div>
   </section>
   <section class="wrap home-projects" aria-labelledby="selected-title">
     ${sectionHeading('selected-title', 'Selected Projects', `<a class="text-link section-link" href="${sitePath('/projects/')}">전체 프로젝트 ${arrow('diagonal')}</a>`)}
-    <article class="featured${media ? '' : ' featured--text'}">
-      <div class="featured-copy">
-        <div class="card-meta"><span class="mono project-id">${featured.id}</span>${statusBadge(featured.status)}${sourceBadge(featured)}</div>
-        <h3><a href="${projectPath(featured)}">${esc(featured.name)}</a></h3>
-        <p>${esc(featured.summary)}</p>
-        <a class="text-link feature-link" href="${projectPath(featured)}">프로젝트 보기 ${arrow('right')}</a>
-      </div>
-      ${media}
-    </article>
+    <div class="showcase-grid">${featured.map(showcaseCard).join('')}</div>
     <div class="home-project-grid">${selected.map(project => projectCard(project)).join('')}</div>
   </section>
   <section class="home-notes" aria-labelledby="latest-title">
@@ -346,7 +370,7 @@ export function projectDetail(project, notes, release) {
   const related = notes.filter(note => note.projects.includes(project.id));
   return `<div class="page-hero detail-hero"><div class="wrap page-hero-inner">
     <a class="back-link" href="${sitePath('/projects/')}">${arrow('left')} 프로젝트 목록</a>
-    <div class="detail-topline"><span class="mono">${project.id}</span>${statusBadge(project.status)}${sourceBadge(project)}${project.statusNote ? `<span class="status-note">${esc(project.statusNote)}</span>` : ''}</div>
+    <div class="detail-topline"><span class="mono">${project.id}</span>${statusBadge(project.status)}${versionLabel(project)}${sourceBadge(project)}${project.statusNote ? `<span class="status-note">${esc(project.statusNote)}</span>` : ''}</div>
     <h1>${esc(project.name)}</h1><p>${esc(project.summary)}</p>
     ${actions ? `<div class="detail-actions">${actions}</div>` : ''}
   </div></div>
