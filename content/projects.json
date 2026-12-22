@@ -90,8 +90,8 @@
       {"date": "2026-12-22", "version": "v14", "title": "운영 v14 코드 및 저장 방식 검증", "description": "운영 버전 14를 기준으로 프로필, 시험·과제 일정, 준비 태스크와 서버 저장 방식을 정리했습니다."}
     ],
     "screenshots": {
-      "desktop": {"src": "/assets/projects/deadline/desktop.webp", "alt": "벼락치기 타이머 v14의 예시 시험 카운트다운과 과제 일정", "width": 1280, "height": 850},
-      "mobile": {"src": "/assets/projects/deadline/mobile.webp", "alt": "벼락치기 타이머 v14에서 예시 시험과 과제 일정을 보여 주는 모바일 화면", "width": 390, "height": 910}
+      "desktop": {"src": "/assets/projects/deadline/desktop.webp", "alt": "벼락치기 타이머 v14의 예시 시험 카운트다운과 과제 일정", "width": 1280, "height": 850, "caption": "라이트 모드"},
+      "mobile": {"src": "/assets/projects/deadline/mobile.webp", "alt": "벼락치기 타이머 v14에서 예시 시험과 과제 일정을 보여 주는 모바일 화면", "width": 390, "height": 910, "caption": "라이트 모드"}
     },
     "deploymentVersion": 14,
     "storage": [
