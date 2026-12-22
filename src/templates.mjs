@@ -97,9 +97,7 @@ function wave() {
       <img src="${sitePath('/assets/signal-study.webp')}" width="1332" height="812" alt="" fetchpriority="high">
       <span class="plot-corner top-left"></span><span class="plot-corner top-right"></span>
       <span class="plot-corner bottom-left"></span><span class="plot-corner bottom-right"></span>
-      <span class="signal-axis mono" aria-hidden="true">AMPLITUDE</span>
     </div>
-    <figcaption class="signal-caption mono"><span><i></i> SIGNAL STUDY</span><span>TIME ${arrow('right')}</span></figcaption>
   </figure>`;
 }
 
@@ -120,14 +118,14 @@ function versionLabel(project) {
     : '';
 }
 
-function screenshot(image, priority = false) {
-  return `<img src="${esc(sitePath(image.src))}" alt="${esc(image.alt)}" width="${image.width}" height="${image.height}"${priority ? '' : ' loading="lazy"'}>`;
+function screenshot(image) {
+  return `<img src="${esc(sitePath(image.src))}" alt="${esc(image.alt)}" width="${image.width}" height="${image.height}" loading="lazy">`;
 }
 
-function thumbnail(project, priority = false) {
+function thumbnail(project) {
   const image = project.screenshots?.desktop ?? project.image;
   if (!image) return '';
-  return `<figure class="project-thumbnail">${screenshot(image, priority)}${project.screenshots ? '<figcaption>예시 데이터</figcaption>' : ''}</figure>`;
+  return `<figure class="project-thumbnail">${screenshot(image)}${project.screenshots ? '<figcaption>예시 데이터</figcaption>' : ''}</figure>`;
 }
 
 function projectPreview(project, release) {
@@ -174,18 +172,6 @@ function noteRow(note) {
   </a></li>`;
 }
 
-function heroShowcase(projects) {
-  const previews = projects.filter(project => project.screenshots?.desktop).slice(0, 2);
-  if (!previews.length) return wave();
-  return `<div class="hero-stage">
-    <div class="hero-signal" aria-hidden="true"></div>
-    ${previews.map((project, index) => `<a class="hero-window${index ? ' hero-window--secondary' : ''}" href="${projectPath(project)}">
-      <span class="window-title"><strong>${esc(project.name)}</strong>${versionLabel(project)}</span>
-      ${screenshot(project.screenshots.desktop, true)}
-    </a>`).join('')}
-  </div>`;
-}
-
 function showcaseCard(project) {
   return `<article class="showcase-card">
     <a class="showcase-link" href="${projectPath(project)}">
@@ -208,13 +194,13 @@ export function home(site, projects, notes) {
       <div class="hero-copy">
         <p class="eyebrow mono"><span></span>${esc(site.type)}</p>
         <h1 id="home-title">${esc(site.tagline[0])}<br><em>${esc(site.tagline[1])}</em></h1>
-        <p class="hero-intro">하루의 일을 정리하고, 마감까지 남은 시간을 확인하세요. 직접 만들어 쓰는 도구와 개발 기록을 모았습니다.</p>
+        <p class="hero-intro">일상에서 발견한 작은 불편을 해결합니다.<br>직접 만든 도구와 공개할 소스코드, 설치 방법을 정리합니다.</p>
         <div class="hero-actions">
           <a class="button button--lime" href="${sitePath('/projects/')}">프로젝트 둘러보기 ${arrow('right')}</a>
           <a class="hero-notes" href="${sitePath('/lab-notes/')}">Lab Notes ${arrow('diagonal')}</a>
         </div>
       </div>
-      ${heroShowcase(featured)}
+      ${wave()}
     </div>
   </section>
   <section class="wrap home-projects" aria-labelledby="selected-title">
